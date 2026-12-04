@@ -61,7 +61,8 @@ DEFAULTS = {
     "box_cd": 600,           # po ilu sekundach ten sam gracz moze znow otworzyc ta sama skrzynke
     "shrink_stages": 4,      # ile razy strefa sie kurczy
     "final_radius": 150,     # promien strefy na koniec, wokol mety (domu)
-    "zone_max": 1500,        # strefa na start: najwyzej tyle metrow od mety (obcina lasy i dalekie pola); 0 = cala granica
+    "shrink_smooth": 1,      # 1 = strefa zwija sie powoli i plynnie przez cala gre, 0 = skokami (etapy z alarmem)
+    "zone_max": 2000,        # strefa na start: najwyzej tyle metrow od mety (obcina lasy i dalekie pola); 0 = cala granica
     "final_hold": 900,       # tyle sekund przed koncem strefa ma juz koncowy rozmiar
     "lost_infect": 600,      # ocalaly bez zasiegu tyle sekund zamienia sie w zombie (0 = wylaczone)
     "tasks_goal": 40,        # tyle zadan na mapie trzeba zrobic, zeby naprawic nadajnik (= wygrana ludzi)
@@ -86,6 +87,7 @@ LIMITS = {
     "shrink_stages": (0, 12),
     "final_radius": (30, 2000),
     "zone_max": (0, 8000),
+    "shrink_smooth": (0, 1),
     "final_hold": (0, 3600),
     "lost_infect": (0, 1800),
     "tasks_goal": (0, 200),
@@ -397,8 +399,9 @@ def clip_zone(pts, home, radius):
     """Obcina granice do kola wokol mety: punkty dalej niz radius trafiaja na okrag."""
     if not pts or not radius or len(pts) < 3:
         return pts
-    if all(dist_m(home, v) <= radius for v in pts):
-        return pts            # cala granica i tak miesci sie w kole: nic nie ruszamy
+    inner = radius * 0.7
+    if all(dist_m(home, v) <= inner for v in pts):
+        return pts            # cala granica i tak jest blisko mety: nic nie ruszamy
     dense = []
     for i, a in enumerate(pts):
         b = pts[(i + 1) % len(pts)]
@@ -408,7 +411,11 @@ def clip_zone(pts, home, radius):
     for v in dense:
         east, north = delta_m(home, v)
         r = math.hypot(east, north)
-        out.append(list(v) if r <= radius else offset(home, north * radius / r, east * radius / r))
+        if r <= inner:
+            out.append(list(v))
+        else:   # miekko: dalekie lasy i pola sa sciagane blizej, ale ksztalt zostaje naturalny (bez luku cyrkla)
+            nr = inner + (radius - inner) * math.log(1 + (r - inner) / (radius - inner))
+            out.append(offset(home, north * nr / r, east * nr / r))
     return simplify(out + [out[0]], tol_m=8)
 
 
@@ -442,6 +449,14 @@ def shrink_plan(g):
 def shrink_fraction(g, t):
     if g.get("balloon"):
         t = min(t, g["balloon"]["at"])     # w czasie ucieczki balonem strefa juz sie nie kurczy
+    s = g["settings"]
+    if s.get("shrink_smooth", 1):
+        if not g["zone"] or not s["shrink_stages"] or g["hunt_at"] is None or g["phase"] not in ("running", "ended"):
+            return 0.0
+        begin = g["hunt_at"]
+        end = max(begin + 60_000, g["end_at"] - s["final_hold"] * 1000)
+        u = min(1.0, max(0.0, (t - begin) / (end - begin)))
+        return 1 - math.sqrt(1 - u)      # na poczatku bardzo powoli, pod koniec szybciej (pole maleje rowno)
     plan = shrink_plan(g)
     if not plan or g["phase"] not in ("running", "ended"):
         return 0.0
@@ -695,8 +710,8 @@ def tick(g, t):
         add_event(g, "hunt")
     move_bots(g, dt, hunting)
 
-    # kurczenie strefy: ostrzezenie minute wczesniej, potem minuta kurczenia
-    for k, done_at in enumerate(shrink_plan(g)):
+    # kurczenie strefy: ostrzezenie minute wczesniej, potem minuta kurczenia (tylko przy kurczeniu skokami)
+    for k, done_at in enumerate([] if g["settings"].get("shrink_smooth", 1) else shrink_plan(g)):
         start = done_at - SHRINK_MOVE_MS
         if k not in g["zone_said"] and t >= start - SHRINK_WARN_MS and t < done_at:
             g["zone_said"].add(k)
@@ -973,15 +988,20 @@ def view(g, me, t, since):
         inside = not zone or in_poly(b, zone)
         taken = g["boxes_taken"].get(i)
         boxes.append({"pos": b, "readyAt": ready, "inZone": inside, "taken": bool(taken), "takenBy": taken})
-    plan = shrink_plan(g) if phase == "running" and not g["balloon"] else []
+    smooth = s.get("shrink_smooth", 1)
+    plan = shrink_plan(g) if phase == "running" and not g["balloon"] and not smooth else []
     nxt = next(((k, d) for k, d in enumerate(plan) if d > t), None)
     zone_next = zone_at(g, (nxt[0] + 1) / len(plan)) if nxt else None
+    frac = shrink_fraction(g, t) if phase in ("running", "ended") else 0.0
+    if smooth and phase == "running" and not g["balloon"] and frac < 1:
+        zone_next = zone_at(g, shrink_fraction(g, t + 10 * 60_000))   # przerywana linia: strefa za 10 minut
 
     return {
         "code": g["code"], "phase": phase, "now": t,
         "host": g["host"], "isHost": g["host"] == me["id"],
         "settings": s, "zone": zone, "zoneBase": g["zone"], "zoneNext": zone_next,
         "nextShrinkAt": (nxt[1] - SHRINK_MOVE_MS) if nxt else None, "zoneSource": g["zone_source"],
+        "shrinkFrac": round(frac, 4),
         "home": g["home"], "quizReady": len(load_questions()),
         "boxes": boxes, "boxRadius": BOX_RADIUS_M,
         "sos": g["sos"],
