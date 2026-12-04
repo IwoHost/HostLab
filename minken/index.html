@@ -1356,12 +1356,12 @@ function showEnd(v){
   const w=v.winner;
   app.dataset.role=w;
   const why=v.winReason;
-  const T={tasks:['Nadajnik<br>naprawiony','Sygnał z kościoła znów działa. Ludzie wygrywają.'],
+  const T={tasks:['Aktualizacja<br>odinstalowana','Serwer wstał, sygnał z kościoła znów działa. Ludzie wygrywają.'],
     balloon:['Uciekł<br>balonem',(v.winWho||'Ostatni człowiek')+' dobiegł do balonu i odleciał. Ludzie wygrywają.'],
     time:['Dzwon.<br>Przeżyli','Sygnał wytrzymał do końca. Ludzie wygrywają.'],
     stop:[w==='s'?'Koniec<br>gry':'Wieś<br>przepadła','Host zakończył grę.'],
-    balloon_gone:['Balon<br>odleciał','Ostatni człowiek nie zdążył. Horda wygrywa.'],
-    caught:['Wieś<br>przepadła','Nie został już nikt. Horda wygrywa.']}[why]||[w==='s'?'Przeżyli':'Wieś<br>przepadła',''];
+    balloon_gone:['Balon<br>odleciał','Ostatni człowiek nie zdążył. Ponowne uruchomienie za 3… 2… 1… Horda wygrywa.'],
+    caught:['Wieś<br>przepadła','Nie został już nikt. Ponowne uruchomienie za 3… 2… 1… Horda wygrywa.']}[why]||[w==='s'?'Przeżyli':'Wieś<br>przepadła',''];
   $('endTitle').innerHTML=T[0];
   $('endText').textContent=T[1]+(v.settings.tasks_goal?' Nadajnik: '+v.tasksDone+'/'+v.settings.tasks_goal+'.':'');
   const ul=$('rank'); ul.innerHTML='';
