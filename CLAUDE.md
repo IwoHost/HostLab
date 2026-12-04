@@ -13,7 +13,9 @@ A personal collection of browser-based tools and experiments at `iwohost.github.
 
 | Path | What lives there |
 |------|-----------------|
-| `index.html` | Main hub — card grid, tag filter, JS data array |
+| `index.html` | About me + project stats |
+| `pages/web.html` | Web apps hub — card grid, tag filter |
+| `other/projects.js` | Shared `PROJECTS` data array |
 | `websites/*.html` | Individual tools (34+) |
 | `pages/` | Category pages (games, study, archives) |
 | `other/logo/` | Per-project PNG icons |
@@ -25,7 +27,7 @@ A personal collection of browser-based tools and experiments at `iwohost.github.
 ## Adding a new tool
 
 1. Create `websites/your-tool.html` — use `/vibe` skill for HostLab-native generation
-2. Add an entry to the JS data array in `index.html` (look for `const projects = [`)
+2. Add an entry to `PROJECTS` in `other/projects.js`
 3. Add a 16:9 thumbnail PNG to `other/` prefixed with `p_`
 4. Add an icon PNG to `other/logo/`
 

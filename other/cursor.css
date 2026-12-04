@@ -1,0 +1,8 @@
+/* HostLab pixel cursor — sprites in other/cursor/ (sheet.png = all frames) */
+html, body { cursor: url('cursor/arrow.png') 0 0, auto; }
+a, button, [role="button"], label, select, summary, .card, .section-card,
+input[type="checkbox"], input[type="radio"], input[type="range"] { cursor: url('cursor/hand.png') 15 0, pointer; }
+a:active, button:active, .card:active, .section-card:active { cursor: url('cursor/click.png') 0 0, pointer; }
+input:not([type]), input[type="text"], input[type="search"], input[type="email"],
+input[type="url"], input[type="number"], textarea, [contenteditable="true"] { cursor: url('cursor/text.png') 12 16, text; }
+.loading, [aria-busy="true"] { cursor: url('cursor/wait.png') 10 16, wait; }
