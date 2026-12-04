@@ -685,7 +685,6 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
 </header>
 
 <section class="hero">
-  <div class="hero-label">Browser tools</div>
   <h1>Web <em>Apps</em></h1>
   <p class="hero-sub">A collection of tools and experiments. Click any card to open the project.</p>
 </section>
@@ -954,7 +953,6 @@ function buildSectionCard(section, index) {
   card.innerHTML = `
     <i class="bar"></i>
     <div class="section-top">
-      <span class="section-kicker">${kicker || 'Section'}</span>
       <span class="section-index">${String(index + 1).padStart(2, '0')}</span>
     </div>
     <div class="section-title">${title}</div>

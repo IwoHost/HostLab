@@ -522,7 +522,7 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
 .about { padding: 20px 64px 44px; max-width: 760px; }
 .about p { font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
 .stats { padding: 20px 64px 60px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
-.stat { background: var(--surface); border: 1px solid var(--border); padding: 22px; }
+.stat { background: var(--bg); border: 1px solid var(--border); padding: 22px; }
 .stat b { display: block; font-family: var(--font-display); font-size: 36px; color: var(--text-primary); }
 .stat span { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 @media (max-width: 768px) { .about { padding: 16px 24px 34px; } .stats { padding: 16px 24px 40px; grid-template-columns: 1fr 1fr; } }
@@ -537,7 +537,7 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
 
 .section-card {
   position: relative;
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
   text-decoration: none;
   color: inherit;
@@ -569,7 +569,7 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
 .section-card:hover .bar,
 .section-card:focus-visible .bar { width: calc(100% + 2px); }
 
-.section-top {
+.section-top { justify-content: flex-end !important;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -694,7 +694,6 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
 </header>
 
 <section class="hero">
-  <div class="hero-label">Personal project hub</div>
   <h1>Host<em>Lab</em></h1>
   <p class="hero-sub">A collection of tools and experiments. Pick a section below.</p>
 </section>
@@ -973,7 +972,6 @@ function buildSectionCard(section, index) {
   card.innerHTML = `
     <i class="bar"></i>
     <div class="section-top">
-      <span class="section-kicker">${kicker || 'Section'}</span>
       <span class="section-index">${String(index + 1).padStart(2, '0')}</span>
     </div>
     <div class="section-title">${title}</div>
