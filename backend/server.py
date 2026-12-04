@@ -107,6 +107,7 @@ TASK_RADIUS_M = 30        # z tej odleglosci mozna zrobic zadanie
 BALLOON_RADIUS_M = 25     # tak blisko balonu trzeba dobiec
 BALLOON_MIN_M = 400       # balon pojawia sie co najmniej tak daleko od ostatniego czlowieka (jesli sie da)
 ZONE_FILE = os.path.join(HERE, "strefa.json")       # zapamietana granica wsi
+SAVE_FILE = os.path.join(HERE, "zapis.json")        # pelny zapis z przycisku "Zapisz wszystko" (granica, punkty, ustawienia)
 LAYOUT_FILE = os.path.join(HERE, "uklad.json")      # zapamietane skrzynki, zadania i meta z ostatniego lobby
 QUIZ_FILE = os.path.join(HERE, "pytania.txt")       # pytania do skrzynek
 VILLAGE_QUERY = "Minkowice Oławskie, gmina Jelcz-Laskowice"
@@ -309,6 +310,45 @@ def save_layout(g):
             json.dump({"boxes": g["boxes"], "tasks": [x["pos"] for x in g["tasks"]], "home": g["home"]}, f)
     except OSError:
         pass
+
+
+def full_layout(g):
+    return {"minken": 1, "zone": g["zone"], "home": g["home"], "boxes": g["boxes"],
+            "tasks": [x["pos"] for x in g["tasks"]],
+            "settings": {k: v for k, v in g["settings"].items() if k in LIMITS or k == "first"}}
+
+
+def apply_layout(g, d):
+    """Wczytuje pelny zapis (z pliku na komputerze albo z pliku od hosta). Zwraca blad albo None."""
+    if not isinstance(d, dict):
+        return "To nie jest plik z zapisem MINKEN."
+    try:
+        zone = read_points(d.get("zone"), 300) if d.get("zone") else None
+        home = read_points([d.get("home")], 1)[0] if d.get("home") else None
+        boxes = read_points(d.get("boxes"), MAX_BOXES) if d.get("boxes") is not None else None
+        tasks = read_points(d.get("tasks"), 200) if d.get("tasks") is not None else None
+    except (TypeError, ValueError, IndexError):
+        return "Zapis jest uszkodzony."
+    if zone is not None and len(zone) < 3:
+        return "Zapis ma złą granicę."
+    if home:
+        g["home"] = home
+    if zone:
+        set_zone(g, zone, "zapis")
+    if boxes is not None:
+        g["boxes"], g["boxes_taken"] = boxes, {}
+    if tasks is not None:
+        g["tasks"] = make_tasks(tasks)
+    st = d.get("settings") or {}
+    for key, (lo, hi) in LIMITS.items():
+        if key in st:
+            try:
+                g["settings"][key] = max(lo, min(hi, int(st[key])))
+            except (TypeError, ValueError):
+                pass
+    if st.get("first") in ("host", "random"):
+        g["settings"]["first"] = st["first"]
+    return None
 
 
 def load_layout(g):
@@ -1200,6 +1240,36 @@ def api_host():
             if g.get("zone_full") and g["zone_source"] in ("osm", "plik"):
                 set_zone(g, g["zone_full"], g["zone_source"])   # obciecie liczy sie od nowej mety
             save_layout(g)
+
+        elif action == "layout_save":
+            if g["phase"] != "lobby":
+                return fail("Zapisuje się w lobby.")
+            data = full_layout(g)
+            try:
+                with open(SAVE_FILE, "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False, indent=1)
+            except OSError as e:
+                return fail("Nie udało się zapisać na komputerze: " + str(e))
+            save_layout(g)
+            return jsonify({"ok": True, "saved": data})
+
+        elif action == "layout_load":
+            if g["phase"] != "lobby":
+                return fail("Wczytuje się w lobby.")
+            data = body.get("layout")
+            if not data:
+                try:
+                    with open(SAVE_FILE, encoding="utf-8") as f:
+                        data = json.load(f)
+                except (OSError, ValueError):
+                    return fail("Na komputerze nie ma jeszcze zapisu. Najpierw kliknij „Zapisz wszystko”.")
+            err = apply_layout(g, data)
+            if err:
+                return fail(err)
+            save_layout(g)
+            for b in g["players"].values():   # boty wracaja do strefy
+                if b["bot"]:
+                    b["pos"], b["target"] = random_point(g), None
 
         elif action == "tasks_random":
             if g["phase"] != "lobby":
