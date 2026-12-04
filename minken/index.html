@@ -16,7 +16,7 @@
   --red:#8E1B12; --red-text:#7A150D; --on-red:#F2E8D0; --gold:#6B4E00;
   --alive:#1B160E; --on-alive:#D6CBB2; --mark-stroke:#D6CBB2;
   --map:#CFC3A6; --fog:214,203,178; --edge:rgba(60,45,20,.55); --stain:rgba(120,20,12,.22);
-  --tiles:sepia(.8) contrast(.95) brightness(.97);
+  --tiles:saturate(.75) sepia(.25) contrast(1.05) brightness(.97);
   --display:'Rubik Dirt','Arial Black',Impact,sans-serif;
   --stencil:'Saira Stencil One','Arial Narrow',Impact,sans-serif;
   --body:'Courier Prime','Courier New',Courier,monospace;
@@ -29,7 +29,7 @@
     --red:#A3211A; --red-text:#E2574C; --on-red:#F4EAD2; --gold:#E0B84A;
     --alive:#DDD2B8; --on-alive:#0C0A07; --mark-stroke:#0C0A07;
     --map:#14110B; --fog:6,5,3; --edge:rgba(0,0,0,.9); --stain:rgba(130,20,12,.3);
-    --tiles:sepia(.75) brightness(.7) contrast(1.2);
+    --tiles:saturate(.55) sepia(.3) brightness(.6) contrast(1.15);
   }
 }
 :root[data-theme="dark"]{
@@ -39,7 +39,7 @@
   --red:#A3211A; --red-text:#E2574C; --on-red:#F4EAD2; --gold:#E0B84A;
   --alive:#DDD2B8; --on-alive:#0C0A07; --mark-stroke:#0C0A07;
   --map:#14110B; --fog:6,5,3; --edge:rgba(0,0,0,.9); --stain:rgba(130,20,12,.3);
-  --tiles:sepia(.75) brightness(.7) contrast(1.2);
+  --tiles:saturate(.55) sepia(.3) brightness(.6) contrast(1.15);
 }
 *,*::before,*::after{box-sizing:border-box}
 html{height:100%}
@@ -62,6 +62,18 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .leaflet-container{background:var(--map);font-family:var(--body)}
 .leaflet-tile-pane{filter:var(--tiles)}
 .zone{stroke:var(--red);stroke-width:3;stroke-dasharray:10 8;stroke-linecap:round;fill:var(--red);fill-opacity:.05}
+.mask{fill:#000;fill-opacity:.58;stroke:none}
+.zone-next{stroke:#F4EAD2;stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round;fill:none;opacity:.85}
+.mk.home{width:22px;height:22px;margin:2px;border-radius:3px;background:var(--red);border:2px solid #F4EAD2;transform:rotate(45deg)}
+.mk.home::after{content:"";position:absolute;inset:5px;background:#F4EAD2;border-radius:50%}
+.rblip{display:block;width:16px;height:16px;margin:5px;border-radius:50%;background:#FF4A3A;box-shadow:0 0 16px 6px #FF4A3A;animation:rblip 20s ease-out forwards}
+.rblip.s{width:10px;height:10px;margin:8px;background:#8BE07A;box-shadow:0 0 10px 3px #8BE07A}
+@keyframes rblip{0%{transform:scale(2.6);opacity:1}5%{transform:scale(1)}100%{opacity:.08}}
+.mk.task{width:12px;height:12px;margin:7px;border-radius:50%;background:#E0B84A;border:2px solid #14100A;box-shadow:0 0 0 2px rgba(224,184,74,.35)}
+.mk.task.off{background:#6B6556;box-shadow:none}
+.mk.balloon{width:28px;height:34px;margin:-4px 0 0 -1px;border:0;background:none;transform:none}
+.mk.balloon::before{content:"";position:absolute;left:2px;top:0;width:24px;height:26px;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 35% 30%,#FFE08A,#E0A020 60%,#9A5A00);border:2px solid #14100A}
+.mk.balloon::after{content:"";position:absolute;left:9px;top:27px;width:10px;height:7px;background:#7A4A1A;border:2px solid #14100A;border-radius:1px}
 .zone-draft{stroke:var(--ink);stroke-width:2;stroke-dasharray:6 6;fill:var(--ink);fill-opacity:.08}
 .gh-s{stroke:var(--alive);stroke-width:1.5;stroke-dasharray:3 6;fill:var(--alive);fill-opacity:.08}
 .mk{display:block;width:14px;height:14px;margin:6px;border-radius:50%;background:var(--muted);border:2px solid var(--mark-stroke);position:relative}
@@ -118,7 +130,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .srv.ok{color:var(--ink)}
 .srv.ok i{background:var(--gold);animation:none}
 @keyframes wait{50%{opacity:.25;transform:scale(.7)}}
-#offline{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:45;padding:10px 16px;border-radius:3px;background:var(--ink);color:var(--bg);white-space:nowrap}
+#offline{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:45;padding:10px 16px;border:0;border-radius:3px;background:var(--ink);color:var(--bg);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
 #offline i{background:var(--bg)}
 
 /* home */
@@ -137,7 +149,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 #tally svg{height:26px;width:auto;stroke:var(--red-text);stroke-width:3;stroke-linecap:round;fill:none}
 #timer{font-family:var(--display);font-size:50px;line-height:.9;text-align:right}
 #timecap{text-align:right;margin-top:4px}
-#toasts{position:absolute;left:16px;right:16px;top:132px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+#toasts{position:absolute;left:16px;right:16px;top:168px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 .toast{padding:8px 14px 6px;border-radius:2px;background:rgba(var(--fog),.9);color:var(--gold);font-family:var(--stencil);font-size:17px;letter-spacing:.06em;text-transform:uppercase;text-align:center;animation:toast 3.6s ease forwards}
 @keyframes toast{0%{opacity:0;transform:scale(1.7) rotate(-3deg)}7%{opacity:1;transform:scale(1) rotate(-1deg)}88%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 .card{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding:16px 16px 8px;border-radius:4px;max-height:64%;overflow-y:auto;
@@ -172,6 +184,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 #pips{display:flex;gap:4px}
 #pips i{width:8px;height:24px;border:1.5px solid #8BE07A;border-radius:1px}
 #pips i.on{background:#8BE07A}
+#pips b{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;color:#8BE07A}
 #boxBtn{min-height:54px;font-size:16px;background:var(--gold);color:#14100A;border-color:transparent}
 .step{display:flex;align-items:center;border:1.5px solid var(--hair);border-radius:3px;min-height:50px;background:var(--field)}
 .step button{width:48px;height:48px;border:0;background:transparent;font-size:22px;font-weight:700}
@@ -187,6 +200,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 @keyframes slam{from{transform:scale(1.8) rotate(-6deg);opacity:0}to{transform:rotate(-2deg);opacity:1}}
 .sub{font-size:16px;line-height:1.5;max-width:28ch}
 #wake{z-index:28}
+#resume{z-index:48}
 #caught{position:absolute;inset:0;z-index:40;background:var(--red);color:#F4EAD2;clip-path:circle(0% at 50% 86%);transition:clip-path .55s cubic-bezier(.7,0,.2,1);display:flex;flex-direction:column}
 #caught.on{clip-path:circle(150% at 50% 86%)}
 #caught .in{display:flex;flex-direction:column;gap:20px;flex:1;padding:24px 22px 22px;max-width:460px;width:100%;margin:0 auto}
@@ -205,27 +219,81 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 #rank li span:last-child{font-family:var(--stencil);font-size:16px;letter-spacing:.04em;text-transform:uppercase;text-align:right}
 #rank li.z span:first-child{color:var(--red-text)}
 
-/* radar scope: always phosphor green on black, whatever the theme */
-#radar{position:absolute;inset:0;z-index:38;background:#030604;color:#8BE07A;display:flex;flex-direction:column;align-items:center;gap:16px;padding:22px 20px;font-family:var(--stencil);text-transform:uppercase;letter-spacing:.08em}
-#radar .top{width:100%;max-width:460px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
-#scope{position:relative;width:min(88vw,54vh,440px);aspect-ratio:1;border-radius:50%;border:3px solid #2E6B28;background:radial-gradient(circle,#0B1A0C 0,#040905 100%);overflow:hidden;box-shadow:0 0 60px -10px #3FA033,inset 0 0 50px #000}
-#scope svg{position:absolute;inset:0;width:100%;height:100%;stroke:#2E6B28;stroke-width:.5;fill:none}
-#scope svg text{fill:#8BE07A;stroke:none;font-family:var(--stencil);font-size:5px}
-#scope svg .crack{stroke:rgba(255,255,255,.16);stroke-width:.35}
-#sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,transparent 285deg,rgba(139,224,122,.55) 360deg);opacity:0}
+/* radar: a green sweep drawn on the map around you */
+#radar{position:absolute;z-index:2;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);overflow:hidden;
+  border:2px solid #8BE07A;box-shadow:0 0 34px -4px #3FA033,inset 0 0 50px rgba(63,160,51,.35);
+  background:radial-gradient(circle,rgba(20,60,20,.12),rgba(10,40,10,.38));transition:opacity .8s}
+#radar.fade{opacity:0}
+#radar .rings{position:absolute;inset:0;border-radius:50%;
+  background:repeating-radial-gradient(circle,transparent 0,transparent calc(33.33% - 1px),rgba(139,224,122,.55) calc(33.33% - 1px),rgba(139,224,122,.55) 33.33%),
+  linear-gradient(rgba(139,224,122,.35),rgba(139,224,122,.35)) center/1px 100% no-repeat,
+  linear-gradient(rgba(139,224,122,.35),rgba(139,224,122,.35)) center/100% 1px no-repeat}
+#radar .lines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 4px)}
+#sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,transparent 280deg,rgba(139,224,122,.6) 360deg);opacity:0}
 #sweep.go{opacity:1;animation:sweep 4s linear forwards}
 @keyframes sweep{to{transform:rotate(360deg)}}
-#scope .lines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 4px);pointer-events:none}
-.blip{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#FF5A4A;box-shadow:0 0 14px 4px #FF5A4A;animation:blip 20s ease-out forwards}
-.blip.s{width:8px;height:8px;margin:-4px 0 0 -4px;background:#8BE07A;box-shadow:0 0 8px 2px #8BE07A}
-.blip.me{width:6px;height:6px;margin:-3px 0 0 -3px;background:#8BE07A;box-shadow:none;animation:none;left:50%;top:50%}
-@keyframes blip{0%{transform:scale(2.4);opacity:1}6%{transform:scale(1)}100%{opacity:.12}}
-#radarMsg{font-size:20px;text-align:center;min-height:52px;max-width:22ch;line-height:1.25}
-#radarMsg.hit{color:#FF5A4A}
-#radarClose{min-height:54px;padding:0 26px;border:2px solid #2E6B28;border-radius:3px;background:transparent;color:#8BE07A;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
-#radar :focus-visible{outline-color:#8BE07A}
+#radar .lbl{position:absolute;left:50%;top:4px;transform:translateX(-50%);font-family:var(--stencil);font-size:13px;color:#8BE07A;text-shadow:0 0 4px #000}
 
-/* sheets */
+/* quiz at a box */
+#quiz{position:absolute;inset:0;z-index:39;background:var(--bg);overflow-y:auto}
+#quiz .pad{gap:16px}
+#quizQ{margin:0;font-size:clamp(22px,6.4vw,30px);line-height:1.25;font-weight:700}
+.qa{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 14px;border:2px solid var(--hair);border-radius:3px;background:var(--field);font-size:17px;font-weight:700;text-align:left}
+.qa b{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:2px;background:var(--ink);color:var(--bg);font-family:var(--stencil);font-size:18px}
+.qa.good{border-color:#3FA033;background:rgba(63,160,51,.28)}
+.qa.bad{border-color:var(--red);background:var(--red);color:var(--on-red)}
+.qa:disabled{opacity:1;cursor:default}
+#quizRes{font-family:var(--stencil);font-size:22px;letter-spacing:.06em;text-transform:uppercase;min-height:28px}
+#quizRes.good{color:#3FA033}
+#quizRes.bad{color:var(--red-text)}
+#taskBtn{min-height:54px;font-size:16px;background:#E0B84A;color:#14100A;border-color:transparent}
+#balloonBar{padding:10px 12px;border-radius:3px;background:#E0B84A;color:#14100A;font-size:15px;font-weight:700;line-height:1.3}
+#quizPips{display:flex;gap:6px}
+#quizPips i{width:28px;height:8px;background:var(--hair)}
+#quizPips i.good{background:#3FA033}
+#quizPips i.bad{background:var(--red)}
+
+/* real emergency */
+#sosBtn{min-height:46px;border:1.5px dashed var(--red);border-radius:3px;background:transparent;color:var(--red-text);font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.sosov{position:absolute;inset:0;z-index:46;overflow-y:auto;background:#B3140B;color:#fff}
+.sosov .pad{gap:16px}
+.sosov h2{margin:0;font-family:var(--body);font-weight:700;font-size:clamp(34px,10vw,46px);line-height:1.05}
+.sosov p{margin:0;font-size:17px;line-height:1.45;font-weight:600}
+.sosov .big{display:flex;align-items:center;gap:12px;font-size:30px;font-weight:700}
+.sosov .big svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.sosov a,.sosov button{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;border-radius:4px;font-size:17px;font-weight:700;text-decoration:none;text-align:center}
+.sosov .w{background:#fff;color:#8A0E07;border:0}
+.sosov .o{background:transparent;color:#fff;border:2px solid #fff}
+.sosov :focus-visible{outline-color:#fff}
+#sosAsk{background:#120C08;color:#F4EAD2}
+#sosAsk .w{background:#C8160C;color:#fff}
+#sosAsk .o{color:#F4EAD2;border-color:#F4EAD2}
+.mk.sos{width:22px;height:22px;margin:2px;background:#FF2A1A;border:3px solid #fff}
+.mk.sos::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid #FF2A1A;animation:pulse 1.2s ease-out infinite}
+#sosBack{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:44;padding:12px 18px;border:0;border-radius:4px;background:#B3140B;color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
+
+#rulesBody h3{margin:18px 0 6px;font-family:var(--stencil);font-weight:400;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--red-text)}
+#rulesBody p{margin:0 0 8px;font-size:15.5px;line-height:1.5}
+#rulesBody ul{margin:0 0 8px;padding-left:20px;font-size:15.5px;line-height:1.5}
+#rulesBody li{margin-bottom:4px}
+
+/* game card: compact bottom row + collapsible panel, so small phones still see the map */
+#gameTools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 4px}
+#gameTools .attr{font-size:11px;margin-left:auto}
+#cardToggle{align-self:center;min-height:30px;margin:-8px 0 -4px;padding:0 14px;border:0;background:transparent;color:var(--muted);font-family:var(--stencil);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+#cardToggle::before{content:"";display:block;width:40px;height:4px;margin:0 auto 4px;border-radius:2px;background:var(--hair)}
+#gameCard.mini #scanSub,#gameCard.mini #zoneInfo,#gameCard.mini .zrow .near,#gameCard.mini #gameTools{display:none}
+#gameCard.mini .zrow{justify-content:flex-end}
+#gameCard.mini .zrow:not(:has(#screamBtn:not([hidden]))){display:none}
+@media (max-height:720px){
+  #gameCard{gap:8px;padding:12px 12px 6px}
+  #radarBtn{min-height:54px}
+  #caughtBtn{min-height:50px}
+  .near{min-height:50px}
+  #scanT{font-size:28px}
+}
+
+/* sheets (css) */
 #scrim{position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:50}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;z-index:51;display:flex;flex-direction:column;gap:14px;background:var(--bg);border-top:3px solid var(--ink);overflow-y:auto;
   padding:18px 22px calc(18px + env(safe-area-inset-bottom,0px));animation:up .3s cubic-bezier(.2,.9,.3,1)}
@@ -263,14 +331,18 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <div>
         <h1 class="disp">Minken</h1>
         <div class="sten place">Zombie we wsi · Minkowice Oławskie</div>
-        <p class="lead">Wieś zmieniła nazwę. To, co tu zostało, nie. Raz w roku, pod koniec listopada, wychodzi przez jednego z nas.</p>
+        <p class="lead">Wszyscy w Minkowicach są już zarażeni. Przy zmysłach trzyma nas tylko sygnał z wieży kościoła. A sygnał zaczyna się psuć.</p>
       </div>
       <div class="stack">
         <label class="cap" for="nick">Twoja ksywka</label>
         <input class="inp" id="nick" type="text" maxlength="14" autocomplete="off" placeholder="np. host">
       </div>
       <div class="grow"></div>
-      <div class="srv" id="srv" role="status"><i aria-hidden="true"></i><span id="srvTx">Czekam na serwer…</span></div>
+      <div class="between">
+        <div class="srv" id="srv" role="status"><i aria-hidden="true"></i><span id="srvTx">Czekam na serwer…</span></div>
+        <button type="button" class="textbtn" id="srvChange">Zmień</button>
+      </div>
+      <div class="cap" id="srvAddr" style="margin-top:-14px"></div>
       <div class="stack">
         <label class="cap" for="codeIn">Masz kod gry?</label>
         <div class="row">
@@ -279,6 +351,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
         </div>
       </div>
       <button type="button" class="cta" id="newGame" disabled>Stwórz grę</button>
+      <button type="button" class="btn" id="rulesHome" data-rules>Zasady gry</button>
       <p class="cap" id="homeErr" role="alert" style="margin:0;min-height:18px;color:var(--red-text)"></p>
     </div>
   </section>
@@ -287,7 +360,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
   <div id="head" hidden>
     <div>
       <span class="pill" id="roleChip">Lobby</span>
-      <div class="counts"><span id="cS"></span><span id="tally" role="img"></span></div>
+      <div class="counts"><span id="cS"></span><span id="tally" role="img"></span><br><span id="cT"></span></div>
     </div>
     <div>
       <div id="timer" role="timer"></div>
@@ -295,7 +368,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
     </div>
   </div>
   <div id="toasts" aria-live="polite"></div>
-  <div class="srv" id="offline" role="status" hidden><i aria-hidden="true"></i><span>Czekam na serwer…</span></div>
+  <button type="button" class="srv" id="offline" hidden><i aria-hidden="true"></i><span>Czekam na serwer… (dotknij, żeby zmienić adres)</span></button>
 
   <!-- LOBBY CARD -->
   <section class="card" id="lobbyCard" hidden>
@@ -303,6 +376,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
     <ul class="players" id="playerList"></ul>
     <div class="cap" id="gpsLine">Szukam GPS…</div>
     <div class="row">
+      <button type="button" class="btn" id="rulesLobby" data-rules>Zasady</button>
       <button type="button" class="btn" id="soundBtn">Test dźwięku</button>
       <button type="button" class="btn" id="fakeBtn" aria-pressed="false">Symuluj pozycję</button>
     </div>
@@ -313,6 +387,10 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
         <button type="button" class="btn" id="boxesBtn">Skrzynki</button>
       </div>
       <div class="row">
+        <button type="button" class="btn" id="homeBtn">Meta (dom)</button>
+        <button type="button" class="btn" id="tasksBtn">Zadania</button>
+      </div>
+      <div class="row">
         <button type="button" class="btn" id="setBtn">Ustawienia</button>
         <button type="button" class="btn" id="invBtn">Zaproś</button>
       </div>
@@ -320,13 +398,15 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <button type="button" class="cta" id="startBtn">Start</button>
     </div>
     <div class="cap" id="waitLine" hidden>Czekamy, aż host wystartuje grę.</div>
-    <div class="between"><span class="cap">Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span><button type="button" class="textbtn" id="leaveBtn">Wyjdź z gry</button></div>
+    <div class="between"><span class="cap">Ortofotomapa © GUGiK (geoportal.gov.pl) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span><button type="button" class="textbtn" id="leaveBtn">Wyjdź z gry</button></div>
   </section>
 
   <!-- DRAW CARD (boundary or boxes) -->
   <section class="card" id="drawCard" hidden>
     <h2 id="drawH">Granica</h2>
     <div class="cap" id="drawLine"></div>
+    <button type="button" class="btn" id="drawOsm">Granice wsi z mapy</button>
+    <button type="button" class="btn" id="drawRand" hidden>Rozłóż losowo od nowa</button>
     <div class="row">
       <button type="button" class="btn" id="drawUndo">Cofnij punkt</button>
       <button type="button" class="btn" id="drawClear">Wyczyść</button>
@@ -339,12 +419,15 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 
   <!-- GAME CARD -->
   <section class="card" id="gameCard" hidden>
+    <button type="button" id="cardToggle" aria-expanded="true">Zwiń panel</button>
     <div class="warn" id="outWarn" hidden></div>
+    <div id="balloonBar" aria-live="polite" hidden></div>
     <div class="scanrow">
       <div><b id="scanLbl"></b><span class="cap" id="scanSub"></span></div>
       <span id="scanT"></span>
     </div>
     <div class="bar" aria-hidden="true"><div id="scanBar"></div></div>
+    <div class="cap" id="zoneInfo" aria-live="polite"></div>
     <button type="button" id="radarBtn" hidden><span>Radar</span><span id="pips" aria-hidden="true"></span></button>
     <div class="zrow">
       <div class="near"><div style="min-width:0"><span class="cap" id="nearCap"></span><b id="nearN">–</b></div>
@@ -352,12 +435,15 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <button type="button" class="scream ready" id="screamBtn" aria-label="Ryk: telefony ocalałych wydają dźwięk" hidden><span id="screamTx">Ryk</span></button>
     </div>
     <button type="button" class="btn" id="boxBtn" hidden></button>
+    <button type="button" class="btn" id="taskBtn" hidden></button>
     <button type="button" id="caughtBtn">Złapali mnie</button>
-    <div class="between">
+    <button type="button" id="sosBtn">Prawdziwy alarm (coś się stało)</button>
+    <div class="tools" id="gameTools">
+      <button type="button" class="textbtn" id="rulesGame" data-rules>Zasady</button>
       <button type="button" class="textbtn" id="centerBtn">Wycentruj</button>
       <button type="button" class="textbtn" id="fitBtn">Strefa</button>
       <button type="button" class="textbtn" id="stopBtn" hidden>Zakończ</button>
-      <span class="cap">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span>
+      <span class="cap attr">© GUGiK, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span>
     </div>
   </section>
 
@@ -368,7 +454,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
     <div class="sub">Rolę zobaczysz, kiedy licznik dojdzie do zera.</div>
   </section>
   <section class="over" id="wake" hidden>
-    <div id="wakeH" class="disp">Minken<br>się budzi</div>
+    <div id="wakeH" class="disp">Sygnał<br>gaśnie</div>
     <div id="wakeT" role="timer"></div>
     <div class="sub">Stój tu, gdzie jesteś. Nie patrz, dokąd biegną. Ruszasz, kiedy licznik dojdzie do zera.</div>
   </section>
@@ -377,26 +463,61 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
     <div class="sub" id="revealSub"></div>
   </section>
 
-  <!-- RADAR -->
-  <section id="radar" role="dialog" aria-modal="true" aria-label="Radar" hidden>
-    <div class="top"><span>Radar</span><span id="radarLeft"></span></div>
-    <div id="scope">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="16.6"></circle><circle cx="50" cy="50" r="33.2"></circle><circle cx="50" cy="50" r="49.5"></circle>
-        <path d="M50 0V100M0 50H100"></path>
-        <text x="51.5" y="6.5">N</text>
-        <text x="51.5" y="36" id="ring1"></text><text x="51.5" y="19.5" id="ring2"></text>
-        <path class="crack" d="M78 4l-6 12 4 5-7 9M72 16l8 4M90 22l-10 3"></path>
-      </svg>
-      <div id="sweep"></div>
-      <div id="blips"></div>
-      <div class="blip me"></div>
-      <div class="lines"></div>
-    </div>
-    <div id="radarMsg" aria-live="assertive"></div>
-    <div class="grow"></div>
-    <button type="button" id="radarClose">Schowaj radar</button>
+  <!-- RESUME: after reopening the page, one tap unlocks sound and vibration -->
+  <section class="over" id="resume" hidden>
+    <div class="disp" style="font-size:clamp(40px,14vw,64px);color:var(--red-text)">Wracasz<br>do gry</div>
+    <div class="sub">Dotknij, żeby włączyć dźwięk. Bez tego nie usłyszysz ryku ani bicia serca.</div>
+    <button type="button" class="cta" id="resumeBtn" style="min-width:240px">Wracam</button>
   </section>
+
+  <!-- RADAR (drawn over the map around you) -->
+  <div id="radar" aria-hidden="true" hidden><div class="rings"></div><div id="sweep"></div><div class="lines"></div><span class="lbl" id="radarLbl"></span></div>
+
+  <!-- QUIZ AT A BOX -->
+  <section id="quiz" role="dialog" aria-modal="true" aria-labelledby="quizQ" hidden>
+    <div class="pad">
+      <div class="between"><span class="sten cap" id="quizN">Pytanie 1 z 3</span><span id="quizPips" aria-hidden="true"></span></div>
+      <h2 id="quizQ"></h2>
+      <div class="stack" id="quizOpts"></div>
+      <div id="quizRes" aria-live="assertive"></div>
+      <div class="grow"></div>
+      <button type="button" class="cta alive" id="quizNext" hidden>Dalej</button>
+      <p class="cap" style="margin:0" id="quizFoot">Dobra odpowiedź to jedna klisza. Zła włącza alarm na całą okolicę.</p>
+    </div>
+  </section>
+
+  <!-- REAL EMERGENCY: confirm -->
+  <section class="sosov" id="sosAsk" role="alertdialog" aria-modal="true" aria-labelledby="sosAskT" hidden>
+    <div class="pad">
+      <h2 id="sosAskT">Prawdziwy alarm?</h2>
+      <p>Tylko wtedy, kiedy coś się naprawdę stało: ktoś jest ranny, zgubił się, jest w niebezpieczeństwie albo potrzebujesz pomocy.</p>
+      <p>Gra zatrzyma się u wszystkich, a każdy gracz zobaczy twoją ostatnią znaną lokalizację.</p>
+      <div class="grow"></div>
+      <div class="stack">
+        <button type="button" class="w" id="sosYes">Tak, włącz alarm</button>
+        <button type="button" class="o" id="sosNo">Anuluj, wszystko dobrze</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REAL EMERGENCY: everyone -->
+  <section class="sosov" id="sosScreen" role="alertdialog" aria-modal="true" aria-labelledby="sosT" hidden>
+    <div class="pad">
+      <span class="sten" style="font-size:15px">Alarm · gra zatrzymana</span>
+      <h2 id="sosT"></h2>
+      <p id="sosP"></p>
+      <div class="big"><span id="sosDist"></span><svg id="sosArrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3M4 9l6-6 6 6"/></svg></div>
+      <p id="sosWhen" style="font-weight:500;opacity:.9"></p>
+      <div class="grow"></div>
+      <div class="stack">
+        <button type="button" class="w" id="sosMap">Pokaż na mapie</button>
+        <a class="o" id="sosNav" target="_blank" rel="noopener">Prowadź w Mapach Google</a>
+        <a class="o" href="tel:112">Zadzwoń 112</a>
+        <button type="button" class="o" id="sosEnd" hidden>Odwołaj alarm i wznów grę</button>
+      </div>
+    </div>
+  </section>
+  <button type="button" id="sosBack" hidden>Wróć do alarmu</button>
 
   <!-- CAUGHT -->
   <section id="caught" hidden>
@@ -439,15 +560,25 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <label for="sScanS">Zombie widzą ocalałych co<small>sekund</small></label><input class="inp" id="sScanS" type="number" inputmode="numeric" min="5" max="1800">
       <label for="sScream">Ryk ładuje się<small>sekund</small></label><input class="inp" id="sScream" type="number" inputmode="numeric" min="5" max="3600">
       <label for="sHeart">Bicie serca od<small>metrów do zombie, 0 wyłącza</small></label><input class="inp" id="sHeart" type="number" inputmode="numeric" min="0" max="300">
-      <label for="sRStart">Radar na start<small>ładunków</small></label><input class="inp" id="sRStart" type="number" inputmode="numeric" min="0" max="20">
-      <label for="sRMax">Radar maksymalnie<small>ładunków naraz</small></label><input class="inp" id="sRMax" type="number" inputmode="numeric" min="1" max="20">
+      <label for="sRStart">Klisze na start<small>jedna klisza to jedno użycie radaru</small></label><input class="inp" id="sRStart" type="number" inputmode="numeric" min="0" max="20">
+      <label for="sRMax">Klisze maksymalnie<small>ile można nosić naraz, 0 = bez limitu</small></label><input class="inp" id="sRMax" type="number" inputmode="numeric" min="0" max="99">
       <label for="sRRange">Zasięg radaru<small>metrów</small></label><input class="inp" id="sRRange" type="number" inputmode="numeric" min="50" max="1000">
-      <label for="sBoxGive">Skrzynka daje<small>ładunków</small></label><input class="inp" id="sBoxGive" type="number" inputmode="numeric" min="1" max="10">
-      <label for="sBoxCd">Skrzynka odnawia się<small>minut, osobno dla każdego gracza</small></label><input class="inp" id="sBoxCd" type="number" inputmode="decimal" min="0" max="60" step="0.5">
+      <label for="sQuizN">Pytań przy skrzynce<small>każda dobra odpowiedź to 1 klisza</small></label><input class="inp" id="sQuizN" type="number" inputmode="numeric" min="1" max="10">
+      <label for="sStages">Strefa kurczy się<small>tyle razy w trakcie gry, 0 wyłącza</small></label><input class="inp" id="sStages" type="number" inputmode="numeric" min="0" max="12">
+      <label for="sFinal">Strefa na koniec<small>metrów wokół mety</small></label><input class="inp" id="sFinal" type="number" inputmode="numeric" min="30" max="2000">
+      <label for="sGoal">Zadań do naprawy nadajnika<small>tyle zrobionych zadań = wygrana ludzi, 0 wyłącza</small></label><input class="inp" id="sGoal" type="number" inputmode="numeric" min="0" max="200">
+      <label for="sTaskN">Punktów z zadaniami na mapie<small>więcej niż potrzeba, bo strefa się kurczy; działa przy losowaniu</small></label><input class="inp" id="sTaskN" type="number" inputmode="numeric" min="0" max="200">
+      <label for="sBalloon">Czas na balon<small>minut dla ostatniego człowieka</small></label><input class="inp" id="sBalloon" type="number" inputmode="decimal" min="1" max="120" step="0.5">
+      <label for="sLost">Bez zasięgu zostajesz zombie po<small>sekundach, 0 wyłącza</small></label><input class="inp" id="sLost" type="number" inputmode="numeric" min="0" max="1800">
       <label for="firstSel" style="grid-column:1 / -1">Pierwszy zombie</label>
       <select class="inp" id="firstSel"></select>
     </div>
     <button type="button" class="cta" id="setSave">Zapisz</button>
+  </section>
+  <section class="sheet" id="rulesSheet" role="dialog" aria-modal="true" aria-labelledby="rulesT" hidden>
+    <div class="between"><h2 id="rulesT">Zasady</h2><button type="button" class="textbtn" data-close>Zamknij</button></div>
+    <div id="rulesBody"></div>
+    <button type="button" class="cta alive" data-close>Rozumiem</button>
   </section>
   <section class="sheet" id="invSheet" role="dialog" aria-modal="true" aria-labelledby="invT" hidden>
     <div class="between"><h2 id="invT">Zaproś</h2><button type="button" class="textbtn" data-close>Zamknij</button></div>
@@ -510,8 +641,43 @@ function buzz(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
 const S={code:null,pid:null,token:null,v:null,off:0,since:null,pos:null,fake:false,follow:true,soundOk:false,
   draw:null,drawMode:'zone',phase:'home',role:null,scanN:-1,lastBeat:0,lastGroan:0,lastCount:null,fail:0,timer:null,centered:false,mine:false,zoneKey:'',boxKey:'',wl:null,busy:false};
 const KEY='zombie-we-wsi';
-/* Where the game server lives. Set in config.js; empty means the same address as this page. */
-const API=String(window.ZOMBIE_API||'').replace(/\/+$/,'');
+/* Where the game server lives. Order: ?s= in the link (invites carry it), the last address that worked
+   on this phone, then config.js. Empty means the same address as this page. If the server stops answering,
+   the page re-reads config.js and tries every known address, so a new tunnel address reaches phones
+   without anyone typing it. */
+const SRVKEY='minken-server';
+function cleanSrv(x){
+  x=String(x==null?'':x).trim().replace(/\/+$/,'');
+  if(!x) return '';
+  if(!/^https?:\/\//i.test(x)) x='https://'+x;
+  try{ return new URL(x).origin; }catch(e){ return null; }
+}
+const CFG=cleanSrv(window.ZOMBIE_API)||'';
+const qS=cleanSrv(new URLSearchParams(location.search).get('s'));
+let storedS=null; try{ storedS=cleanSrv(localStorage.getItem(SRVKEY)); }catch(e){}
+let API= qS||storedS||CFG;
+function useServer(x){ API=x; try{ localStorage.setItem(SRVKEY,x); }catch(e){} showSrv(); }
+function showSrv(){
+  let host=''; try{ host=API?new URL(API).host:location.host; }catch(e){}
+  $('srvAddr').textContent='Serwer: '+(host||'ten sam adres');
+}
+async function pingOk(base){
+  try{ const r=await tfetch(base+'/api/ping',{cache:'no-store'},5000); if(!r.ok) return false; const d=await r.json(); return !!(d&&d.ok); }catch(e){ return false; }
+}
+async function freshConfig(){
+  try{ const r=await tfetch('config.js?ts='+Date.now(),{cache:'no-store'},5000); const t=await r.text();
+    const m=t.match(/ZOMBIE_API\s*=\s*["']([^"']*)["']/); return m?cleanSrv(m[1]):null; }catch(e){ return null; }
+}
+let probing=false;
+async function probeServers(){
+  if(probing) return false; probing=true;
+  const cands=[API,qS,storedS,CFG,await freshConfig()].filter(x=>x!==null&&x!==undefined);
+  let found=null;
+  for(const c of [...new Set(cands)]){ if(await pingOk(c)){ found=c; break; } }
+  probing=false;
+  if(found!==null){ if(found!==API) useServer(found); return true; }
+  return false;
+}
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify({code:S.code,pid:S.pid,token:S.token,name:$('nick').value})); }catch(e){} }
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){ return null; } }
 function forget(){ try{ const o=load()||{}; localStorage.setItem(KEY,JSON.stringify({name:o.name||$('nick').value})); }catch(e){} }
@@ -529,8 +695,8 @@ function setSrv(ok){
 }
 async function watchServer(){
   clearTimeout(pingT); if(S.code) return;
-  let ok=false;
-  try{ const r=await tfetch(API+'/api/ping',{cache:'no-store'},5000); ok=r.ok; }catch(e){}
+  let ok=await pingOk(API);
+  if(!ok) ok=await probeServers();
   if(S.code) return;
   setSrv(ok); pingT=setTimeout(watchServer,ok?8000:3000);
 }
@@ -554,12 +720,20 @@ const now=()=>Date.now()+S.off;
 const hunting=v=>v.phase==='running'&&now()>=v.huntAt;
 
 /* ================= MAP ================= */
-const map=L.map('map',{zoomControl:false,attributionControl:false,maxZoom:19,minZoom:3}).setView(HOME,15);
-/* Plain OpenStreetMap tiles, no API key. CSS tints them like an old paper map (darker in dark mode). */
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+const map=L.map('map',{zoomControl:false,attributionControl:false,maxZoom:20,minZoom:3,maxBoundsViscosity:1}).setView(HOME,15);
+/* Aerial photos of Poland from Geoportal (GUGiK ortofotomapa, free to use, very sharp).
+   If Geoportal doesn't answer, fall back to Esri satellite. CSS darkens both for the night mood. */
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+let photo=L.tileLayer.wms('https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolution',
+  {layers:'Raster',styles:'',format:'image/jpeg',transparent:false,version:'1.1.1',maxZoom:20}).addTo(map);
+let photoBad=0, photoOk=0;
+photo.on('tileload',()=>{ photoOk++; });
+photo.on('tileerror',()=>{
+  if(++photoBad===6&&photoOk<3){ map.removeLayer(photo); photo=L.tileLayer(ESRI,{maxNativeZoom:18,maxZoom:20}).addTo(map); photo.bringToBack(); }
+});
 map.on('dragstart',()=>{ S.follow=false; });
 map.on('move zoom',light);
-let zoneLayer=null, draftLayer=null, draftDots=[];
+let zoneLayer=null, maskLayer=null, nextLayer=null, homeMk=null, draftLayer=null, draftDots=[], boundsKey='';
 const M={}, B={};
 function icon(cls){ return L.divIcon({className:'',html:'<i class="mk '+cls+'"></i>',iconSize:[26,26],iconAnchor:[13,13]}); }
 const TIP={permanent:true,direction:'bottom',offset:[0,8],className:'tip'};
@@ -644,16 +818,32 @@ function begin(){
 function goHome(msg){
   clearTimeout(S.timer); forget();
   Object.keys(M).forEach(id=>drop(M,id)); Object.keys(B).forEach(id=>drop(B,id));
-  if(zoneLayer){ map.removeLayer(zoneLayer); zoneLayer=null; } S.zoneKey=''; S.boxKey='';
+  [zoneLayer,maskLayer,nextLayer,homeMk].forEach(l=>{ if(l) map.removeLayer(l); }); zoneLayer=maskLayer=nextLayer=homeMk=null; boundsKey=''; S.zoneKey=''; S.boxKey='';
   stopDraw();
   S.code=S.pid=S.token=null; S.v=null; S.phase='home'; S.role=null;
   app.dataset.phase='home'; app.dataset.role='s'; app.style.setProperty('--danger','0');
-  ['head','lobbyCard','drawCard','gameCard','count','wake','reveal','radar','caught','end','offline'].forEach(id=>{ $(id).hidden=true; });
+  ['head','lobbyCard','drawCard','gameCard','count','wake','reveal','radar','quiz','caught','end','offline','resume'].forEach(id=>{ $(id).hidden=true; });
   $('caught').classList.remove('on');
   $('home').hidden=false; history.replaceState(null,'',location.pathname);
   homeErr(msg||''); setSrv(false); watchServer();
 }
-$('leaveBtn').addEventListener('click',()=>{ sfx('tap'); goHome(''); });
+$('leaveBtn').addEventListener('click',()=>{
+  sfx('tap');
+  if(S.v&&S.v.isHost&&!confirm('Jesteś hostem. Jak wyjdziesz, nikt nie wystartuje gry ani nie zmieni ustawień. Na pewno wyjść?')) return;
+  goHome('');
+});
+function askServer(){
+  const now=API||location.origin;
+  const x=prompt('Adres serwera gry (ten z cloudflared albo tailscale, zaczyna się od https://):',now);
+  if(x===null) return;
+  const c=cleanSrv(x);
+  if(c===null||c===''){ toast('To nie wygląda na adres'); return; }
+  useServer(c); S.fail=0;
+  if(!S.code) watchServer();
+}
+$('srvChange').addEventListener('click',askServer);
+$('offline').addEventListener('click',askServer);
+$('resumeBtn').addEventListener('click',()=>{ $('resume').hidden=true; sfx('tap'); buzz(30); wake(); });
 
 /* ================= SYNC ================= */
 async function loop(){
@@ -665,6 +855,7 @@ async function loop(){
   }catch(e){
     if(e.status===404){ goHome('Ta gra już nie istnieje.'); return; }
     S.fail++; if(S.fail>=2) $('offline').hidden=false;
+    if(S.fail>=3&&S.fail%3===0) probeServers();
   }
   S.timer=setTimeout(loop,S.phase==='countdown'?700:2000);
 }
@@ -687,14 +878,14 @@ function apply(v){
       center();
     }
     if(v.phase==='ended') showEnd(v); else $('end').hidden=true;
-    if(v.phase!=='running'){ $('radar').hidden=true; $('wake').hidden=true; }
+    if(v.phase!=='running'){ clearRadar(); $('quiz').hidden=true; $('wake').hidden=true; }
     if(v.phase==='lobby'){ hideCaught(); $('reveal').hidden=true; app.style.setProperty('--danger','0'); nativeCall('onGameEnd'); fitZone(); }
   }
   /* turned into a zombie */
   if(v.phase==='running'&&prev==='running'&&prevRole==='s'&&v.me.role==='z'){
-    $('radar').hidden=true;
+    clearRadar(); $('quiz').hidden=true;
     if(!S.mine){ showCaught(true); sfx('infected'); buzz([200,80,400]); }
-    S.mine=false;
+    S.mine=false; S.lostSignal=false;
   }
   /* zombies hear each fresh scan of the survivors */
   if(v.phase==='running'){
@@ -709,6 +900,7 @@ function apply(v){
   renderZone(v); renderBoxes(v); renderPlayers(v); renderHead(v);
   if(v.phase==='lobby') renderLobby(v);
   if(v.phase==='running') renderGame(v);
+  renderSos(v);
   drawMe(); light();
 }
 
@@ -720,10 +912,23 @@ function onEvent(e){
     else{ sfx('alarm'); flash(0.35); buzz([400,100,400]); toast('Zombie ruszył'); }
   }
   else if(e.type==='infect'){
-    if(e.who===me.id) return;
-    if(e.by===me.id){ sfx('catch'); flash(0.3); toast('+1 złapany: '+e.name); }
+    if(e.who===me.id){ S.lostSignal=!!e.signal; return; }
+    if(e.signal){ sfx('bite'); toast(e.name+' stracił zasięg i przepadł'); }
+    else if(e.by===me.id){ sfx('catch'); flash(0.3); toast('+1 złapany: '+e.name); }
     else{ sfx('bite'); toast(e.name+' przepadł'); }
   }
+  else if(e.type==='sos'){ clip('alarm',1); later(1400,()=>clip('alarm',1)); buzz([800,200,800,200,800]); }
+  else if(e.type==='restored'){ sfx('bell'); toast('Serwer wrócił. Czas przerwy się nie liczy'); }
+  else if(e.type==='resume'){ sfx('bell'); toast('Gra wznowiona ('+e.byName+')'); }
+  else if(e.type==='task'){ if(e.name!==me.name){ sfx('mate'); toast('Nadajnik '+e.done+'/'+e.goal+' ('+e.name+')'); } }
+  else if(e.type==='balloon'){
+    clip('bell',1); later(700,()=>clip('bell',1)); buzz([400,150,400]);
+    toast(e.who===me.id?'Zostałeś sam. Do balonu!':(me.role==='z'?'Ostatni człowiek biegnie do balonu':'Został tylko '+e.name+'. Leci po niego balon'));
+    if(S.pos){ map.fitBounds(L.latLngBounds([S.pos,e.pos]),{paddingTopLeft:[30,140],paddingBottomRight:[30,330],maxZoom:17}); S.follow=false; }
+  }
+  else if(e.type==='box_taken'){ if(e.name!==me.name) toast(e.name+' opróżnił skrzynkę'); }
+  else if(e.type==='zone_warn'){ sfx('alarm'); buzz([300,100,300]); toast('Strefa kurczy się za minutę'); }
+  else if(e.type==='zone'){ sfx('bell'); toast('Strefa się kurczy'); }
   else if(e.type==='scream'){
     if(me.role==='s'){ sfx('scream'); flash(0.5); shake(); buzz([300,100,300,100,500]); toast('Twój telefon zawył'); }
     else if(e.by!==me.id) toast(e.byName+' zawył');
@@ -731,13 +936,30 @@ function onEvent(e){
 }
 
 /* ================= RENDER ================= */
+const WORLD=[[-85,-179.9],[85,-179.9],[85,179.9],[-85,179.9]];
 function renderZone(v){
-  const key=JSON.stringify(v.zone);
-  if(key===S.zoneKey) return; const firstTime=S.zoneKey===''; S.zoneKey=key;
-  if(zoneLayer){ map.removeLayer(zoneLayer); zoneLayer=null; }
-  if(v.zone.length>2){
+  /* lock the map to the game area: the rest of the world is out of reach */
+  const base=(v.zoneBase&&v.zoneBase.length>2)?v.zoneBase:null;
+  const bk=JSON.stringify(base)+v.phase;
+  if(base&&bk!==boundsKey){
+    const first=boundsKey===''; boundsKey=bk;
+    const b=L.latLngBounds(base), pad=b.pad(v.phase==='lobby'?0.6:0.3);
+    map.setMaxBounds(pad);
+    map.setMinZoom(Math.max(3,Math.min(map.getBoundsZoom(pad,true),16)));
+    if(first&&v.phase!=='running') map.fitBounds(b,{paddingTopLeft:[20,130],paddingBottomRight:[20,320]});
+  }
+  const key=JSON.stringify([v.zone,v.zoneNext,v.home]);
+  if(key===S.zoneKey) return; S.zoneKey=key;
+  [zoneLayer,maskLayer,nextLayer].forEach(l=>{ if(l) map.removeLayer(l); });
+  zoneLayer=maskLayer=nextLayer=null;
+  if(v.zone&&v.zone.length>2){
+    maskLayer=L.polygon([WORLD,v.zone],{className:'mask',interactive:false}).addTo(map);
     zoneLayer=L.polygon(v.zone,{className:'zone',interactive:false}).addTo(map);
-    if(firstTime&&v.phase!=='running') map.fitBounds(zoneLayer.getBounds(),{paddingTopLeft:[30,140],paddingBottomRight:[30,320]});
+  }
+  if(v.zoneNext&&v.zoneNext.length>2) nextLayer=L.polygon(v.zoneNext,{className:'zone-next',interactive:false}).addTo(map);
+  if(v.home){
+    if(!homeMk){ homeMk=L.marker(v.home,{icon:icon('home'),interactive:false,keyboard:false}).addTo(map); homeMk.bindTooltip('meta',TIP); }
+    else homeMk.setLatLng(v.home);
   }
 }
 function renderBoxes(v){
@@ -745,10 +967,20 @@ function renderBoxes(v){
   if(!(S.draw&&S.drawMode==='boxes')){
     const t=now(), surv=v.phase==='running'&&v.me.role==='s';
     v.boxes.forEach((b,i)=>{
-      const wait=surv&&b.readyAt>t;
-      upsert(B,'b'+i,b.pos,'box'+(wait?' off':''), wait?('pusta '+fmt(b.readyAt-t)):'baterie', null);
+      const out=v.phase==='running'&&!b.inZone, gone=v.phase==='running'&&b.taken;
+      upsert(B,'b'+i,b.pos,'box'+(gone||out?' off':''), gone?'pusta':out?'poza strefą':'skrzynka', null);
     });
   }
+  /* task points (repairing the transmitter) */
+  if(!(S.draw&&S.drawMode==='tasks')){
+    const t=now(), surv=v.phase==='running'&&v.me.role==='s', run=v.phase==='running';
+    (v.tasks||[]).forEach((x,i)=>{
+      if(x.done) return;
+      const off=(run&&!x.inZone)||(surv&&x.lockedUntil>t);
+      upsert(B,'t'+i,x.pos,'task'+(off?' off':''),null,null);
+    });
+  }
+  if(v.phase==='running'&&v.balloon) upsert(B,'balloon',v.balloon.pos,'balloon','balon',null);
   Object.keys(B).forEach(id=>{ if(!B[id].seen) drop(B,id); });
 }
 function ago(at){ const m=Math.floor((now()-at)/60000); return m<1?'przed chwilą':m+' min temu'; }
@@ -783,9 +1015,10 @@ function renderHead(v){
     $('cS').textContent=s+' '+plural(s,'żywy','żywych','żywych');
     if(t.dataset.n!==String(z)){ t.dataset.n=z; t.innerHTML=tally(z); t.setAttribute('aria-label',z+' zombie'); }
     t.hidden=false;
+    $('cT').textContent= v.settings.tasks_goal?('Nadajnik '+v.tasksDone+'/'+v.settings.tasks_goal):'';
   }else{
     const n=v.players.length;
-    $('cS').textContent=n+' '+plural(n,'gracz','graczy','graczy'); t.hidden=true;
+    $('cS').textContent=n+' '+plural(n,'gracz','graczy','graczy'); t.hidden=true; $('cT').textContent='';
   }
 }
 function renderLobby(v){
@@ -810,9 +1043,12 @@ function renderLobby(v){
     : !window.isSecureContext?'GPS wymaga adresu https. Do testu na komputerze użyj symulacji.'
     : 'Szukam GPS…';
   $('hostBox').hidden=!v.isHost; $('waitLine').hidden=v.isHost;
+  $('fakeBtn').hidden=!v.isHost; if(!v.isHost&&S.fake){ S.fake=false; }
   if(v.isHost){
     const nb=v.boxes.length;
-    $('zoneLine').textContent=(v.zone.length>2?'Granica ustawiona':'Brak granicy')+', '+nb+' '+plural(nb,'skrzynka','skrzynki','skrzynek')+' z bateriami. Przesuń je tam, gdzie da się bezpiecznie dojść.';
+    const src={osm:'granica wsi z mapy',plik:'zapisana granica wsi',host:'granica narysowana przez ciebie',kolo:'zastępcze koło (nie udało się pobrać granic wsi, narysuj je)'}[v.zoneSource]||'brak granicy';
+    const nt=(v.tasks||[]).length;
+    $('zoneLine').textContent='Strefa: '+src+'. '+nb+' '+plural(nb,'skrzynka','skrzynki','skrzynek')+', '+nt+' '+plural(nt,'zadanie','zadania','zadań')+' (do wygranej '+v.settings.tasks_goal+'), pytań w pliku: '+v.quizReady+'. Ustaw metę na swoim domu.';
     $('botN').textContent='Boty: '+v.players.filter(p=>p.bot).length;
   }
 }
@@ -838,22 +1074,43 @@ function renderGame(v){
     else setNear('Najbliższy ocalały',S.pos?'nikogo nie widać':'czekam na GPS',null);
   }else{
     const pips=$('pips'); let h='';
-    for(let i=0;i<st.radar_max;i++) h+='<i'+(i<v.me.charges?' class="on"':'')+'></i>';
+    if(st.radar_max) for(let i=0;i<st.radar_max;i++) h+='<i'+(i<v.me.charges?' class="on"':'')+'></i>';
+    else h='<b>'+v.me.charges+'</b>';
     pips.innerHTML=h;
     $('radarBtn').disabled=v.me.charges<1;
-    $('radarBtn').setAttribute('aria-label','Radar, ładunków: '+v.me.charges+' z '+st.radar_max);
+    $('radarBtn').setAttribute('aria-label','Radar, klisz: '+v.me.charges+(st.radar_max?' z '+st.radar_max:''));
     let bd=1e12;
-    if(S.pos) v.boxes.forEach(b=>{ const d=map.distance(S.pos,b.pos); if(d<bd){ bd=d; box=b; } });
-    if(box) setNear('Najbliższa skrzynka',box.readyAt>t?('pusta '+fmt(box.readyAt-t)):'baterie',box.pos,bd);
-    else setNear('Najbliższa skrzynka',S.pos?'brak skrzynek':'czekam na GPS',null);
+    if(S.pos) v.boxes.forEach(b=>{ if(!b.inZone||b.taken) return; const d=map.distance(S.pos,b.pos); if(d<bd){ bd=d; box=b; } });
+    if(box) setNear('Najbliższa pełna skrzynka',st.quiz_n+' '+plural(st.quiz_n,'pytanie','pytania','pytań')+' o Iwo',box.pos,bd);
+    else setNear('Najbliższa skrzynka',S.pos?'wszystkie opróżnione':'czekam na GPS',null);
     if(box&&bd>v.boxRadius) box=null;
   }
+  /* nearest task point within reach */
+  let task=null, ti=-1;
+  if(!z&&S.pos){
+    let td=1e12;
+    (v.tasks||[]).forEach((x,i)=>{ if(x.done||!x.inZone) return; const d=map.distance(S.pos,x.pos); if(d<td){ td=d; task=x; ti=i; } });
+    if(task&&td>v.taskRadius) task=null;
+  }
+  const tb=$('taskBtn');
+  if(task&&v.settings.tasks_goal){
+    tb.hidden=false;
+    if(task.lockedUntil>t){ tb.disabled=true; tb.textContent='Zadanie zablokowane jeszcze '+fmt(task.lockedUntil-t); }
+    else{ tb.disabled=false; tb.textContent='Zadanie: napraw nadajnik (1 pytanie)'; }
+  }else tb.hidden=true;
+  /* balloon */
+  const bl=$('balloonBar'), bal=v.balloon;
+  if(bal){
+    bl.hidden=false;
+    bl.textContent= z?('Ostatni człowiek biegnie do balonu. Nie widzisz go, ale wiesz, dokąd biegnie. Odlot za '+fmt(bal.until-t)+'.')
+      :('Zostałeś sam. Dobiegnij do balonu, zanim odleci za '+fmt(bal.until-t)+'. Zombie wiedzą, gdzie jest balon, ale nie widzą ciebie.');
+    if(S.pos) setNear(z?'Balon':'Balon, uciekaj!','odlot za '+fmt(bal.until-t),bal.pos,map.distance(S.pos,bal.pos));
+  }else bl.hidden=true;
   const bb=$('boxBtn');
   if(box){
     bb.hidden=false;
-    if(box.readyAt>t){ bb.disabled=true; bb.textContent='Skrzynka pusta jeszcze '+fmt(box.readyAt-t); }
-    else if(v.me.charges>=st.radar_max){ bb.disabled=true; bb.textContent='Masz komplet baterii'; }
-    else{ bb.disabled=false; bb.textContent='Weź baterie (+'+Math.min(st.box_give,st.radar_max-v.me.charges)+')'; }
+    if(st.radar_max&&v.me.charges>=st.radar_max){ bb.disabled=true; bb.textContent='Masz komplet klisz'; }
+    else{ bb.disabled=false; bb.textContent='Otwórz skrzynkę ('+st.quiz_n+' '+plural(st.quiz_n,'pytanie','pytania','pytań')+', jednorazowa)'; }
   }else bb.hidden=true;
   const w=$('outWarn');
   if(v.me.outLeft!=null){ w.hidden=false; w.textContent= v.me.outLeft>0?('Jesteś poza strefą. Za '+Math.ceil(v.me.outLeft/1000)+' s zombie zobaczą cię na żywo.'):'Jesteś poza strefą. Zombie widzą cię na żywo. Wracaj.'; }
@@ -863,7 +1120,9 @@ function renderGame(v){
 
 /* local clock: timers, countdown, head start, heartbeat */
 setInterval(()=>{
-  const v=S.v; if(!v) return; const t=now();
+  const v=S.v; if(!v) return;
+  if(v.phase==='running'&&v.sos){ if(!$('sosScreen').hidden) renderSos(v); return; }   /* game frozen */
+  const t=now();
   if(v.phase==='lobby'||v.phase==='countdown'){ $('timer').textContent=fmt(v.settings.duration*1000); $('timecap').textContent='czas gry'; }
   if(v.phase==='countdown'){
     const n=Math.max(1,Math.ceil((v.startAt-t)/1000));
@@ -874,11 +1133,21 @@ setInterval(()=>{
   }
   else if(v.phase==='running'){
     $('timer').textContent=fmt(v.endAt-t); $('timecap').textContent='do końca';
+    const zi=$('zoneInfo');
+    if(v.balloon) zi.textContent='Strefa już się nie kurczy.';
+    else if(!v.nextShrinkAt) zi.textContent= v.settings.shrink_stages>0?'Strefa ma już ostateczny rozmiar.':'';
+    else if(v.nextShrinkAt>t) zi.textContent='Strefa kurczy się za '+fmt(v.nextShrinkAt-t)+'. Nowa granica jest zaznaczona przerywaną linią.';
+    else zi.textContent='Strefa się kurczy. Idź w stronę mety.';
     const z=v.me.role==='z', hunt=t>=v.huntAt, per=v.settings.scan_survivors*1000;
     $('wake').hidden=!(z&&!hunt);
     if(z&&!hunt) $('wakeT').textContent=fmt(v.huntAt-t);
     $('caughtBtn').disabled=!hunt;
-    if(!hunt){
+    if(v.balloon){
+      $('scanLbl').textContent='Balon odlatuje za';
+      $('scanSub').textContent= z?'Ostatniego człowieka już nie widzisz.':'Zombie już cię nie widzą.';
+      const left=Math.max(0,v.balloon.until-t), all=Math.max(1,v.balloon.until-v.balloon.at);
+      $('scanT').textContent=fmt(left); $('scanBar').style.width=Math.min(100,(1-left/all)*100).toFixed(1)+'%';
+    }else if(!hunt){
       $('scanLbl').textContent= z?'Ruszasz za':'Zombie rusza za';
       const left=v.huntAt-t, all=Math.max(1,v.huntAt-v.startAt);
       $('scanT').textContent=fmt(left); $('scanBar').style.width=Math.min(100,(1-left/all)*100).toFixed(1)+'%';
@@ -902,61 +1171,124 @@ setInterval(()=>{
   else if(v.phase==='ended'){ $('timer').textContent=fmt(v.endAt-v.endedAt); $('timecap').textContent='zostało'; }
 },250);
 
-/* ================= RADAR ================= */
-let radarT=[];
-function showRadar(r){
+/* ================= RADAR (on the map, around you) ================= */
+let radarT=[], radarAt=null, radarRange=300, radarBlips=[];
+function placeRadar(){
+  const r=$('radar'); if(r.hidden||!radarAt) return;
+  const c=map.latLngToContainerPoint(radarAt);
+  const edge=map.latLngToContainerPoint([radarAt[0]+radarRange/111320,radarAt[1]]);
+  const px=Math.max(20,c.distanceTo(edge));
+  r.style.left=c.x+'px'; r.style.top=c.y+'px'; r.style.width=r.style.height=(px*2)+'px';
+}
+map.on('move zoom zoomend',placeRadar);
+function clearRadar(){
   radarT.forEach(clearTimeout); radarT=[];
-  const box=$('blips'), sw=$('sweep'), msg=$('radarMsg'), T=reduce?0:4000;
-  box.innerHTML=''; msg.textContent='Szukam…'; msg.className='';
-  $('radarLeft').textContent='Baterie: '+r.charges;
-  $('ring1').textContent=Math.round(r.range/3)+' m'; $('ring2').textContent=Math.round(r.range*2/3)+' m';
-  $('radar').hidden=false; sfx('radarOn'); $('radarClose').focus();
+  radarBlips.forEach(m=>map.removeLayer(m)); radarBlips=[];
+  const r=$('radar'); r.hidden=true; r.classList.remove('fade');
+}
+function showRadar(r){
+  clearRadar();
+  radarAt=S.pos.slice(); radarRange=r.range;
+  S.follow=true;
+  /* fit the whole radar circle into the part of the screen between the top bar and the bottom card */
+  const top=$('head').getBoundingClientRect().bottom-20, card=$('gameCard').getBoundingClientRect();
+  map.fitBounds(L.latLng(radarAt).toBounds(r.range*2.1),{paddingTopLeft:[12,Math.max(60,top)],paddingBottomRight:[12,Math.max(20,innerHeight-card.top+12)],maxZoom:18,animate:false});
+  const ov=$('radar'), sw=$('sweep'), T=reduce?0:4000;
+  $('radarLbl').textContent=r.range+' m';
+  ov.hidden=false; placeRadar(); sfx('radarOn');
   sw.classList.remove('go'); void sw.offsetWidth; if(!reduce) sw.classList.add('go');
   let zc=0;
   r.blips.forEach(b=>{
     if(b.t==='z') zc++;
     const ang=(Math.atan2(b.e,b.n)*180/Math.PI+360)%360;
     radarT.push(setTimeout(()=>{
-      const d=document.createElement('div'); d.className='blip'+(b.t==='z'?'':' s');
-      d.style.left=(50+b.e/r.range*50).toFixed(1)+'%'; d.style.top=(50-b.n/r.range*50).toFixed(1)+'%';
-      box.appendChild(d);
+      const m=L.marker(b.pos,{icon:L.divIcon({className:'',html:'<i class="rblip'+(b.t==='z'?'':' s')+'"></i>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,keyboard:false}).addTo(map);
+      radarBlips.push(m);
       if(b.t==='z'){ sfx('blip'); buzz(80); } else sfx('mate');
     }, ang/360*T));
   });
   radarT.push(setTimeout(()=>{
     sw.classList.remove('go');
-    if(zc){ msg.textContent='Kontakt: '+zc+' zombie'; msg.className='hit'; }
-    else msg.textContent='Czysto w promieniu '+r.range+' m';
+    toast(zc?('Kontakt: '+zc+' zombie'):('Czysto w promieniu '+r.range+' m'));
+    ov.classList.add('fade');
   },T+100));
-  radarT.push(setTimeout(()=>{ $('radar').hidden=true; },T+24000));
+  radarT.push(setTimeout(()=>{ ov.hidden=true; ov.classList.remove('fade'); },T+1200));
+  radarT.push(setTimeout(()=>{ radarBlips.forEach(m=>map.removeLayer(m)); radarBlips=[]; },T+20000));
 }
 $('radarBtn').addEventListener('click',async()=>{
-  if(S.busy) return; S.busy=true;
+  if(S.busy) return;
+  if(!S.pos){ toast('Czekam na GPS'); return; }
+  S.busy=true;
   try{ const r=await api('act',{action:'radar'}); S.v.me.charges=r.charges; renderGame(S.v); showRadar(r); }
   catch(e){ toast(e.message); }
   S.busy=false;
 });
-$('radarClose').addEventListener('click',()=>{ radarT.forEach(clearTimeout); radarT=[]; $('radar').hidden=true; $('radarBtn').focus(); });
-$('boxBtn').addEventListener('click',async()=>{
+
+/* ================= QUIZ AT A BOX ================= */
+const QZ={qs:null,n:0,got:0};
+function quizShow(){
+  const q=QZ.qs[QZ.n];
+  $('quizN').textContent='Pytanie '+(QZ.n+1)+' z '+QZ.qs.length;
+  $('quizQ').textContent=q.q;
+  const box=$('quizOpts'); box.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='qa';
+    b.innerHTML='<b>'+'ABCD'[i]+'</b><span></span>'; b.querySelector('span').textContent=o;
+    b.addEventListener('click',()=>quizAnswer(i));
+    box.appendChild(b);
+  });
+  $('quizRes').textContent=''; $('quizRes').className=''; $('quizNext').hidden=true;
+  const first=box.querySelector('button'); if(first) first.focus();
+}
+function quizPips(){
+  $('quizPips').innerHTML=QZ.qs.map((_,i)=>'<i class="'+(QZ.res[i]||'')+'"></i>').join('');
+}
+async function quizAnswer(i){
   if(S.busy) return; S.busy=true;
-  try{ const r=await api('act',{action:'box'}); S.v.me.charges=r.charges; sfx('pickup'); buzz(60); toast('+'+r.got+' '+plural(r.got,'bateria','baterie','baterii')); $('boxBtn').hidden=true; }
-  catch(e){ toast(e.message); }
+  const btns=[...$('quizOpts').querySelectorAll('button')];
+  btns.forEach(b=>b.disabled=true);
+  try{
+    const r=await api('act',{action:'quiz_answer',n:QZ.n,choice:i});
+    S.v.me.charges=r.charges;
+    btns[r.right].classList.add('good');
+    if(r.correct){ QZ.res[QZ.n]='good'; $('quizRes').textContent= r.already?'Dobrze, ale ktoś był szybszy. Ten punkt już naprawiony.':r.task?('Naprawione. Nadajnik '+r.tasksDone+'/'+r.goal):'Dobrze. +1 klisza'; $('quizRes').className='good'; sfx('pickup'); buzz(60); }
+    else{ QZ.res[QZ.n]='bad'; btns[i].classList.add('bad'); $('quizRes').textContent= r.task?'Źle. Alarm! Ten punkt jest dla ciebie zablokowany.':'Źle. Alarm!'; $('quizRes').className='bad'; clip('alarm',1); flash(0.5); shake(); buzz([500,150,500,150,500]); }
+    quizPips();
+    QZ.n++;
+    const nx=$('quizNext');
+    nx.textContent= r.task?'Zamknij':r.done?('Zamknij skrzynkę (+'+r.got+' '+plural(r.got,'klisza','klisze','klisz')+')'):'Następne pytanie';
+    nx.dataset.done=r.done?'1':''; nx.hidden=false; nx.focus();
+  }catch(e){ toast(e.message); quizClose(); }
   S.busy=false;
-});
+}
+function quizClose(){ $('quiz').hidden=true; QZ.qs=null; if(S.v&&S.v.phase==='running') renderGame(S.v); }
+$('quizNext').addEventListener('click',()=>{ if($('quizNext').dataset.done) quizClose(); else quizShow(); });
+async function openQuiz(action){
+  if(S.busy) return; S.busy=true;
+  try{
+    const r=await api('act',{action:action});
+    QZ.qs=r.questions; QZ.n=0; QZ.res=[]; quizPips();
+    $('quizFoot').textContent= r.task?'Dobra odpowiedź naprawia kawałek nadajnika w kościele. Zła włącza alarm na całą okolicę.':'Dobra odpowiedź to jedna klisza. Zła włącza alarm na całą okolicę.';
+    sfx('pickup'); $('quiz').hidden=false; quizShow();
+  }catch(e){ toast(e.message); }
+  S.busy=false;
+}
+$('boxBtn').addEventListener('click',()=>openQuiz('quiz_start'));
+$('taskBtn').addEventListener('click',()=>openQuiz('task_start'));
 
 /* ================= ROLE REVEAL, CAUGHT, END ================= */
 function reveal(v){
   const z=v.me.role==='z', head=fmt(v.huntAt-v.startAt), any=v.huntAt>v.startAt;
-  $('roleCard').innerHTML= z?'Minken<br>wybrał<br>ciebie':'Jesteś<br>ocalałym';
-  $('revealSub').textContent= z?(any?'Daj im uciec. Ruszasz za '+head+'.':'Złap wszystkich, zanim skończy się czas.')
-    :(any?'Minken już kogoś ma. Masz '+head+', żeby zniknąć.':'Minken już kogoś ma. Uciekaj.');
+  $('roleCard').innerHTML= z?'Sygnał<br>do ciebie<br>nie dociera':'Sygnał<br>jeszcze<br>dociera';
+  $('revealSub').textContent= z?(any?'Przemiana trwa. Ruszasz za '+head+'.':'Przemiana się dokonała. Złap wszystkich.')
+    :(any?'Ktoś już się przemienił. Masz '+head+', żeby zniknąć. Napraw nadajnik, przetrwaj albo uciekaj.':'Ktoś już się przemienił. Uciekaj.');
   $('reveal').hidden=false; sfx('horn'); shake(); buzz([100,60,300]);
   setTimeout(()=>{ $('reveal').hidden=true; },3600);
 }
 function showCaught(done){
   const c=$('caught');
-  $('caughtT').innerHTML= done?'Jesteś<br>jednym<br>z nich':'Złapali<br>cię?';
-  $('caughtP').textContent= done?'Radar zgasł. Teraz co chwilę widzisz ocalałych na mapie i możesz zawyć przez ich telefony.':'Potwierdź tylko wtedy, kiedy zombie naprawdę cię dotknął. Tego nie da się cofnąć.';
+  $('caughtT').innerHTML= done&&S.lostSignal?'Sygnał<br>zgasł':done?'Jesteś<br>jednym<br>z nich':'Złapali<br>cię?';
+  $('caughtP').textContent= done&&S.lostSignal?'Za długo nie łapałeś sygnału z kościoła i przemiana się dokonała. Teraz polujesz razem z hordą.':done?'Sygnał już cię nie trzyma. Teraz co chwilę widzisz ludzi na mapie i możesz zawyć przez ich telefony.':'Potwierdź tylko wtedy, kiedy zombie naprawdę cię dotknął. Tego nie da się cofnąć.';
   $('joinBtn').textContent= done?'Poluj':'Dołącz do hordy'; $('joinBtn').dataset.done=done?'1':'';
   $('undoBtn').hidden=done;
   c.hidden=false; void c.offsetWidth; c.classList.add('on');
@@ -981,8 +1313,15 @@ function showEnd(v){
   hideCaught(); $('reveal').hidden=true; $('radar').hidden=true; app.style.setProperty('--danger','0');
   const w=v.winner;
   app.dataset.role=w;
-  $('endTitle').innerHTML= w==='s'?'Dzwon.<br>Przeżyli':'Wieś<br>przepadła';
-  $('endText').textContent= w==='s'?(v.me.role==='s'?'Dotrwałeś do dzwonu. Dalej jesteś sobą.':'Czas minął, a ktoś wciąż oddycha. Do rana nic nie będziesz pamiętać.'):'Nie został już nikt do złapania.';
+  const why=v.winReason;
+  const T={tasks:['Nadajnik<br>naprawiony','Sygnał z kościoła znów działa. Ludzie wygrywają.'],
+    balloon:['Uciekł<br>balonem',(v.winWho||'Ostatni człowiek')+' dobiegł do balonu i odleciał. Ludzie wygrywają.'],
+    time:['Dzwon.<br>Przeżyli','Sygnał wytrzymał do końca. Ludzie wygrywają.'],
+    stop:[w==='s'?'Koniec<br>gry':'Wieś<br>przepadła','Host zakończył grę.'],
+    balloon_gone:['Balon<br>odleciał','Ostatni człowiek nie zdążył. Horda wygrywa.'],
+    caught:['Wieś<br>przepadła','Nie został już nikt. Horda wygrywa.']}[why]||[w==='s'?'Przeżyli':'Wieś<br>przepadła',''];
+  $('endTitle').innerHTML=T[0];
+  $('endText').textContent=T[1]+(v.settings.tasks_goal?' Nadajnik: '+v.tasksDone+'/'+v.settings.tasks_goal+'.':'');
   const ul=$('rank'); ul.innerHTML='';
   v.players.slice().sort((a,b)=>b.survivedMs-a.survivedMs||b.catches-a.catches).forEach(p=>{
     const li=document.createElement('li'); if(p.role==='z') li.className='z';
@@ -995,6 +1334,58 @@ function showEnd(v){
   $('end').hidden=false; sfx(w==='s'?'winS':'winZ');
 }
 $('againBtn').addEventListener('click',()=>{ sfx('tap'); host('reset'); });
+
+/* ================= REAL EMERGENCY ================= */
+let sosMk=null, sosHidden=false;
+function renderSos(v){
+  const s=v.phase==='running'?v.sos:null;
+  if(!s){
+    $('sosScreen').hidden=true; $('sosBack').hidden=true; sosHidden=false;
+    if(sosMk){ map.removeLayer(sosMk); sosMk=null; }
+    return;
+  }
+  $('sosAsk').hidden=true; $('quiz').hidden=true; clearRadar(); app.style.setProperty('--danger','0');
+  const mine=s.id===v.me.id;
+  $('sosT').textContent= mine?'Włączyłeś alarm':(s.name+' potrzebuje pomocy');
+  $('sosP').textContent= mine?'Gra stoi u wszystkich. Wszyscy widzą, gdzie jesteś. Zostań na miejscu, jeśli możesz, i zadzwoń, jeśli trzeba.'
+    :'Gra stoi u wszystkich. Idź w to miejsce albo zadzwoń do tej osoby. Jeśli komuś grozi niebezpieczeństwo, dzwoń 112.';
+  if(s.pos){
+    if(!sosMk){ sosMk=L.marker(s.pos,{icon:icon('sos'),interactive:false,keyboard:false,zIndexOffset:2000}).addTo(map); sosMk.bindTooltip(s.name,TIP); }
+    else sosMk.setLatLng(s.pos);
+    $('sosNav').hidden=false; $('sosNav').href='https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+s.pos[0]+','+s.pos[1];
+    if(S.pos&&!mine){
+      const d=map.distance(S.pos,s.pos);
+      $('sosDist').textContent=meters(d); $('sosArrow').style.transform='rotate('+bearing(s.pos).toFixed(0)+'deg)'; $('sosArrow').style.visibility='';
+    }else{ $('sosDist').textContent= mine?'':'Nie znam twojej pozycji'; $('sosArrow').style.visibility='hidden'; }
+    const m=Math.floor((now()-s.seenAt)/60000);
+    $('sosWhen').textContent='Ostatnia znana lokalizacja: '+(m<1?'przed chwilą':m+' min temu')+(s.acc?', dokładność ok. '+s.acc+' m':'')+'.';
+  }else{
+    $('sosNav').hidden=true; $('sosDist').textContent=''; $('sosArrow').style.visibility='hidden';
+    $('sosWhen').textContent='Brak lokalizacji tej osoby. Zadzwoń do niej.';
+  }
+  $('sosEnd').hidden=!(mine||v.isHost);
+  if(!sosHidden){ $('sosScreen').hidden=false; $('sosBack').hidden=true; }
+  else{ $('sosScreen').hidden=true; $('sosBack').hidden=false; }
+}
+$('sosBtn').addEventListener('click',()=>{ sfx('tap'); $('sosAsk').hidden=false; $('sosNo').focus(); });
+$('sosNo').addEventListener('click',()=>{ $('sosAsk').hidden=true; $('sosBtn').focus(); });
+$('sosYes').addEventListener('click',async()=>{
+  $('sosYes').disabled=true;
+  try{ await api('act',{action:'sos',pos:S.pos?[S.pos[0],S.pos[1]]:null}); $('sosAsk').hidden=true; sosHidden=false; }
+  catch(e){ toast(e.message); }
+  $('sosYes').disabled=false;
+});
+$('sosMap').addEventListener('click',()=>{
+  sosHidden=true; $('sosScreen').hidden=true; $('sosBack').hidden=false; S.follow=false;
+  const s=S.v&&S.v.sos;
+  if(s&&s.pos){ if(S.pos&&s.id!==S.v.me.id) map.fitBounds(L.latLngBounds([s.pos,S.pos]),{paddingTopLeft:[30,140],paddingBottomRight:[30,330],maxZoom:18}); else map.setView(s.pos,18); }
+  $('sosBack').focus();
+});
+$('sosBack').addEventListener('click',()=>{ sosHidden=false; if(S.v) renderSos(S.v); $('sosMap').focus(); });
+$('sosEnd').addEventListener('click',async()=>{
+  if(!confirm('Na pewno wszystko w porządku i można grać dalej?')) return;
+  try{ await api('act',{action:'sos_end'}); }catch(e){ toast(e.message); }
+});
 
 /* ================= HOST ================= */
 async function host(action,extra){
@@ -1010,8 +1401,10 @@ $('botPlus').addEventListener('click',()=>bots(1));
 /* drawing on the map: the boundary, or the battery boxes */
 function startDraw(mode){
   S.drawMode=mode;
-  S.draw=(mode==='zone'?S.v.zone:S.v.boxes.map(b=>b.pos)).map(p=>p.slice());
-  $('drawH').textContent= mode==='zone'?'Granica':'Skrzynki';
+  S.draw=(mode==='zone'?(S.v.zone||[]):mode==='home'?(S.v.home?[S.v.home]:[]):mode==='tasks'?S.v.tasks.map(x=>x.pos):S.v.boxes.map(b=>b.pos)).map(p=>p.slice());
+  $('drawH').textContent= {zone:'Granica',boxes:'Skrzynki',home:'Meta',tasks:'Zadania'}[mode];
+  $('drawOsm').hidden=mode!=='zone'; $('drawRand').hidden=mode!=='tasks';
+  if(mode==='tasks') Object.keys(B).forEach(id=>{ if(id[0]==='t') drop(B,id); });
   $('lobbyCard').hidden=true; $('drawCard').hidden=false;
   if(mode==='boxes') Object.keys(B).forEach(id=>drop(B,id));
   redraw();
@@ -1027,27 +1420,53 @@ function redraw(){
   draftDots.forEach(d=>map.removeLayer(d)); draftDots=[];
   const n=S.draw.length, zone=S.drawMode==='zone';
   if(zone&&n>1) draftLayer=(n>2?L.polygon:L.polyline)(S.draw,{className:'zone-draft',interactive:false}).addTo(map);
-  S.draw.forEach(p=>draftDots.push(L.marker(p,{icon:icon(zone?'v':'box'),interactive:false,keyboard:false}).addTo(map)));
-  if(zone){
+  S.draw.forEach(p=>draftDots.push(L.marker(p,{icon:icon(zone?'v':S.drawMode==='home'?'home':S.drawMode==='tasks'?'task':'box'),interactive:false,keyboard:false}).addTo(map)));
+  $('drawUndo').hidden=$('drawClear').hidden=S.drawMode==='home';
+  if(S.drawMode==='tasks'){
+    $('drawLine').textContent='Żółte kropki to zadania. Stuknij w kropkę, żeby ją usunąć (np. czyjeś podwórko), albo w puste miejsce, żeby dodać. Masz '+n+', a do wygranej trzeba '+S.v.settings.tasks_goal+'.';
+    $('drawSave').disabled=false;
+  }else if(S.drawMode==='home'){
+    $('drawLine').textContent='Stuknij w mapę tam, gdzie jest twój dom. Strefa będzie się kurczyć do tego miejsca i tam skończy się gra.';
+    $('drawSave').disabled=n<1;
+  }else if(zone){
     $('drawLine').textContent= n<3?('Stukaj w mapę dookoła terenu gry. Potrzeba jeszcze '+(3-n)+' '+plural(3-n,'punktu','punktów','punktów')+'.'):('Granica ma '+n+' '+plural(n,'punkt','punkty','punktów')+'. Wyczyść, żeby narysować własną, albo zapisz.');
     $('drawSave').disabled=n<3;
   }else{
-    $('drawLine').textContent= 'Stuknij w mapę, żeby postawić skrzynkę z bateriami. Masz '+n+' z 8. Stawiaj je tam, gdzie da się dojść bez wchodzenia na czyjeś podwórko.';
+    $('drawLine').textContent= 'Stuknij w mapę, żeby postawić skrzynkę. Przy skrzynce gracze odpowiadają na pytania o ciebie i dostają klisze. Masz '+n+' z 8. Stawiaj je tam, gdzie da się dojść bez wchodzenia na czyjeś podwórko.';
     $('drawSave').disabled=false;
   }
 }
 $('zoneBtn').addEventListener('click',()=>{ sfx('tap'); startDraw('zone'); });
 $('boxesBtn').addEventListener('click',()=>{ sfx('tap'); startDraw('boxes'); });
+$('homeBtn').addEventListener('click',()=>{ sfx('tap'); startDraw('home'); });
+$('tasksBtn').addEventListener('click',()=>{ sfx('tap'); startDraw('tasks'); });
+$('drawRand').addEventListener('click',async()=>{
+  if(await host('tasks_random')){ stopDraw(); toast('Zadania rozłożone od nowa'); }
+});
+$('drawOsm').addEventListener('click',async()=>{
+  $('drawOsm').disabled=true; $('drawOsm').textContent='Pobieram granice wsi…';
+  const ok=await host('zone_osm');
+  $('drawOsm').disabled=false; $('drawOsm').textContent='Granice wsi z mapy';
+  if(ok){ stopDraw(); boundsKey=''; toast('Granica wsi pobrana'); }
+});
 $('drawUndo').addEventListener('click',()=>{ S.draw.pop(); redraw(); });
 $('drawClear').addEventListener('click',()=>{ S.draw=[]; redraw(); });
 $('drawCancel').addEventListener('click',()=>stopDraw());
 $('drawSave').addEventListener('click',async()=>{
-  const zone=S.drawMode==='zone';
-  if(await host(zone?'zone':'boxes',zone?{zone:S.draw}:{boxes:S.draw})){ stopDraw(); toast(zone?'Granica zapisana':'Skrzynki zapisane'); }
+  const m=S.drawMode;
+  const args= m==='zone'?['zone',{zone:S.draw}]: m==='home'?['home',{home:S.draw[0]}]: m==='tasks'?['tasks',{tasks:S.draw}]:['boxes',{boxes:S.draw}];
+  if(await host(args[0],args[1])){ stopDraw(); toast({zone:'Granica zapisana',home:'Meta zapisana',boxes:'Skrzynki zapisane',tasks:'Zadania zapisane'}[m]); }
 });
 map.on('click',e=>{
   if(S.draw){
-    if(S.draw.length<(S.drawMode==='zone'?60:8)){ S.draw.push([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]); sfx('tap'); redraw(); }
+    const pt=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];
+    if(S.drawMode==='home'){ S.draw=[pt]; sfx('tap'); redraw(); }
+    else if(S.drawMode==='tasks'){
+      const near=S.draw.findIndex(q=>map.distance(q,pt)<Math.max(25,40*Math.pow(2,16-map.getZoom())));
+      if(near>=0) S.draw.splice(near,1); else if(S.draw.length<200) S.draw.push(pt);
+      sfx('tap'); redraw();
+    }
+    else if(S.draw.length<(S.drawMode==='zone'?200:8)){ S.draw.push(pt); sfx('tap'); redraw(); }
     return;
   }
   if(S.fake&&S.code){ setPos(e.latlng.lat,e.latlng.lng,5); sfx('tap'); }
@@ -1064,17 +1483,26 @@ $('fakeBtn').addEventListener('click',()=>{
   if(S.v&&S.v.phase==='lobby') renderLobby(S.v);
 });
 $('centerBtn').addEventListener('click',()=>{ sfx('tap'); center(); });
+$('cardToggle').addEventListener('click',()=>{
+  const m=$('gameCard').classList.toggle('mini');
+  $('cardToggle').textContent= m?'Rozwiń panel':'Zwiń panel'; $('cardToggle').setAttribute('aria-expanded',String(!m));
+  try{ localStorage.setItem('minken-mini',m?'1':''); }catch(e){}
+  setTimeout(light,50);
+});
+try{ if(localStorage.getItem('minken-mini')==='1'){ $('gameCard').classList.add('mini'); $('cardToggle').textContent='Rozwiń panel'; $('cardToggle').setAttribute('aria-expanded','false'); } }catch(e){}
 $('fitBtn').addEventListener('click',()=>{ sfx('tap'); fitZone(); });
 
 /* sheets */
 let sheetBack=null;
 function openSheet(id,from){ sheetBack=from; $('scrim').hidden=false; $(id).hidden=false; const b=$(id).querySelector('[data-close]'); if(b) b.focus(); }
-function closeSheets(){ $('scrim').hidden=true; $('setSheet').hidden=true; $('invSheet').hidden=true; if(sheetBack){ sheetBack.focus(); sheetBack=null; } }
+function closeSheets(){ $('scrim').hidden=true; $('setSheet').hidden=true; $('invSheet').hidden=true; $('rulesSheet').hidden=true; if(sheetBack){ sheetBack.focus(); sheetBack=null; } }
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheets));
 $('scrim').addEventListener('click',closeSheets);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheets(); });
 const FIELDS=[['sDur','duration',60],['sHead','head_start',60],['sScanS','scan_survivors',1],['sScream','scream_cd',1],['sHeart','heartbeat_m',1],
-  ['sRStart','radar_start',1],['sRMax','radar_max',1],['sRRange','radar_range',1],['sBoxGive','box_give',1],['sBoxCd','box_cd',60]];
+  ['sRStart','radar_start',1],['sRMax','radar_max',1],['sRRange','radar_range',1],['sQuizN','quiz_n',1],
+  ['sStages','shrink_stages',1],['sFinal','final_radius',1],['sLost','lost_infect',1],
+  ['sGoal','tasks_goal',1],['sTaskN','tasks_total',1],['sBalloon','balloon_time',60]];
 function fillSettings(s){ FIELDS.forEach(f=>{ $(f[0]).value=+(s[f[1]]/f[2]).toFixed(1); }); }
 $('setBtn').addEventListener('click',()=>{
   sfx('tap'); const v=S.v; fillSettings(v.settings);
@@ -1084,15 +1512,15 @@ $('setBtn').addEventListener('click',()=>{
   sel.value=v.settings.first; if(sel.value!==v.settings.first) sel.value='host';
   openSheet('setSheet',$('setBtn'));
 });
-$('preReal').addEventListener('click',()=>fillSettings({duration:7200,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:8,radar_range:300,box_give:2,box_cd:600}));
-$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:8,radar_range:300,box_give:2,box_cd:30}));
+$('preReal').addEventListener('click',()=>fillSettings({duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,final_radius:150,lost_infect:300,tasks_goal:40,tasks_total:50,balloon_time:1800}));
+$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
 $('setSave').addEventListener('click',async()=>{
   const st={first:$('firstSel').value};
   FIELDS.forEach(f=>{ st[f[1]]=Math.round((parseFloat($(f[0]).value)||0)*f[2]); });
   if(await host('settings',{settings:st})){ closeSheets(); toast('Ustawienia zapisane'); }
 });
 function invite(from){
-  sfx('tap'); const url=location.origin+location.pathname+'?g='+S.code;
+  sfx('tap'); const url=location.origin+location.pathname+'?g='+S.code+(API&&API!==location.origin?'&s='+encodeURIComponent(API):'');
   $('invLink').textContent=url; const q=$('qr'); q.innerHTML='';
   if(window.QRCode) new QRCode(q,{text:url,width:200,height:200,colorDark:'#000000',colorLight:'#ffffff'}); else q.textContent=S.code;
   $('shareBtn').onclick=async()=>{
@@ -1100,16 +1528,48 @@ function invite(from){
   };
   openSheet('invSheet',from);
 }
+/* rules, written with the current game's numbers */
+const RULE_DEFAULTS={duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,
+  quiz_n:3,box_cd:600,shrink_stages:4,final_radius:150,lost_infect:300,tasks_goal:40,balloon_time:1800};
+function mins(sec){ const m=Math.round(sec/60); return sec<60?sec+' s':m+' min'; }
+function rulesHTML(st){
+  const h=st.duration>=3600?(Math.floor(st.duration/3600)+(st.duration%3600?','+Math.round(st.duration%3600/360):'')+' h'):mins(st.duration);
+  return ''+
+  '<h3>Historia</h3><p>Wszyscy w Minkowicach są już zarażeni. Przy zmysłach trzyma nas tylko sygnał z wieży kościoła, a ten zaczyna się psuć. Jeden z was już się przemienił.</p>'+
+  '<h3>Start</h3><ul><li>Wszyscy zaczynają w jednym miejscu.</li><li>Ludzie mają '+mins(st.head_start)+' na ucieczkę. Zombie w tym czasie stoi, a jego ekran jest zablokowany.</li></ul>'+
+  '<h3>Ludzie</h3><ul><li>Widzisz mapę i innych ludzi, ale nigdy zombie.</li>'+
+    '<li>Radar pokazuje zombie w promieniu '+st.radar_range+' m. Jedno użycie to jedna klisza. Na start masz '+st.radar_start+(st.radar_max?', najwięcej '+st.radar_max:', a nosić możesz ile chcesz')+'.</li>'+
+    '<li>Skrzynki dają klisze: '+st.quiz_n+' pytania o Iwo, każda dobra odpowiedź to klisza. Każdą skrzynkę można otworzyć tylko raz: kto pierwszy, ten lepszy.</li>'+
+    (st.heartbeat_m?'<li>Bicie serca i czerwone krawędzie ekranu znaczą, że zombie jest bliżej niż '+st.heartbeat_m+' m.</li>':'')+
+    '<li>Kiedy zombie cię dotknie, naciśnij „Złapali mnie”. Grasz dalej jako zombie.</li></ul>'+
+  '<h3>Zombie</h3><ul><li>Co '+mins(st.scan_survivors)+' widzisz, gdzie są ludzie.</li><li>Przycisk Ryk (co '+mins(st.scream_cd)+') sprawia, że telefony ludzi wyją.</li><li>Łapiesz dotykiem. Złapany sam to potwierdza.</li></ul>'+
+  '<h3>Strefa</h3><ul><li>Gra toczy się w całych Minkowicach z polami. Poza strefą zombie po 30 s widzą cię na żywo.</li>'+
+    (st.shrink_stages?'<li>Strefa kurczy się '+st.shrink_stages+' razy w stronę mety, do ok. '+st.final_radius+' m. Minutę wcześniej jest alarm, a nowa granica to przerywana linia.</li>':'')+
+    (st.lost_infect?'<li>Sygnał to zasięg. Kto nie ma połączenia przez '+mins(st.lost_infect)+', przemienia się. Nie blokuj ekranu i nie zamykaj gry.</li>':'')+'</ul>'+
+  '<h3>Jak wygrać</h3><p>Ludzie wygrywają, jeśli:</p><ul><li>przetrwają do końca gry ('+h+'),</li>'+
+    (st.tasks_goal?'<li>zrobią razem '+st.tasks_goal+' zadań na mapie (żółte kropki, jedno pytanie każde) i naprawią nadajnik,</li>':'')+
+    '<li>ostatni człowiek ucieknie balonem: kiedy zostaje jeden, daleko od niego ląduje balon. Ma '+mins(st.balloon_time)+', żeby do niego dobiec. Zombie widzą balon, ale już nie jego.</li></ul>'+
+    '<p>Zombie wygrywają, jeśli złapią wszystkich albo balon odleci bez nikogo.</p>'+
+  '<h3>Bezpieczeństwo</h3><ul><li>Nie wchodzimy na cudze posesje. Uważaj na drogi, po ciemku idź poboczem.</li>'+
+    '<li>Przycisk „Prawdziwy alarm” zatrzymuje grę u wszystkich i pokazuje, gdzie jesteś. Tylko gdy naprawdę coś się stało.</li>'+
+    '<li>W razie zagrożenia dzwoń 112.</li></ul>';
+}
+document.querySelectorAll('[data-rules]').forEach(b=>b.addEventListener('click',()=>{
+  sfx('tap'); $('rulesBody').innerHTML=rulesHTML(Object.assign({},RULE_DEFAULTS,(S.v&&S.v.settings)||{}));
+  openSheet('rulesSheet',b);
+}));
 $('invBtn').addEventListener('click',()=>invite($('invBtn')));
 $('codeBtn').addEventListener('click',()=>invite($('codeBtn')));
 
 /* ================= BOOT ================= */
 (function(){
+  if(qS) useServer(qS); else showSrv();
   const saved=load()||{}, q=new URLSearchParams(location.search).get('g');
   if(saved.name) $('nick').value=saved.name;
   if(q) $('codeIn').value=q.toUpperCase().slice(0,4);
   if(saved.code&&saved.pid&&saved.token&&(!q||q.toUpperCase()===saved.code)){
     S.code=saved.code; S.pid=saved.pid; S.token=saved.token; begin();
+    $('resume').hidden=false; setTimeout(()=>$('resumeBtn').focus(),50);
   }else watchServer();
 })();
 })();
