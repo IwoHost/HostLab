@@ -1039,7 +1039,10 @@ function renderLobby(v){
   $('codeBtn').textContent=v.code;
   $('gpsLine').textContent= S.fake?'Pozycja symulowana. Dotknij mapy, żeby się przenieść.'
     : S.pos?('GPS działa, dokładność ok. '+(S.acc==null?'?':S.acc)+' m.')
-    : S.geoErr===1?'Brak zgody na lokalizację. Włącz ją w ustawieniach przeglądarki albo użyj symulacji.'
+    : S.geoErr===1?(/iPhone|iPad|iPod/.test(navigator.userAgent)
+        ?'Brak zgody na lokalizację. Ustawienia › Prywatność › Usługi lokalizacji: włącz je, a dla Safari (albo Chrome) wybierz „Podczas używania”. Potem odśwież tę stronę.'
+        :'Brak zgody na lokalizację. Dotknij kłódki obok adresu › Uprawnienia › Lokalizacja: Zezwól. Potem odśwież tę stronę.')
+    : S.geoErr===2?'Telefon nie podaje lokalizacji. Włącz lokalizację (GPS) w szybkich ustawieniach i odśwież stronę.'
     : !window.isSecureContext?'GPS wymaga adresu https. Do testu na komputerze użyj symulacji.'
     : 'Szukam GPS…';
   $('hostBox').hidden=!v.isHost; $('waitLine').hidden=v.isHost;
