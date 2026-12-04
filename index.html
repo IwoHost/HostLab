@@ -50,10 +50,11 @@ h1 .cur { display:inline-block; width:.45em; height:.08em; background:var(--text
 .tag-row { display:grid; grid-template-columns:110px 1fr 32px; gap:12px; align-items:center; font-size:12px; color:var(--text-2); }
 .tag-row i { display:block; height:8px; background:var(--accent); }
 .tag-row div { background:var(--bar); }
-.cats { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); border:1px solid var(--border); }
+.cats { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); border:1px solid var(--border); }
 .cats a { padding:18px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); text-decoration:none; font-size:13px; letter-spacing:.08em; transition:background .2s; }
 .cats a:hover { background:var(--surface); }
-.cats a small { display:block; color:var(--text-2); font-size:11px; margin-top:4px; letter-spacing:0; }
+.cats a b { display:block; font-family:var(--display); font-size:20px; margin:6px 0; letter-spacing:0; }
+.cats a small { display:block; color:var(--text-2); font-size:11px; line-height:1.5; letter-spacing:0; }
 footer { display:flex; justify-content:space-between; padding:14px 64px; border-top:1px solid var(--border); font-size:11px; color:var(--text-2); letter-spacing:.08em; }
 @media (max-width:700px) {
   header, main, footer { padding-left:16px; padding-right:16px; }
@@ -88,6 +89,19 @@ footer { display:flex; justify-content:space-between; padding:14px 64px; border-
     <p class="bio">I build small tools, games and experiments for the browser and beyond. More about me soon.</p>
   </section>
 
+  <section class="fade" style="animation-delay:.3s">
+    <div class="label">The hub</div>
+    <div class="cats">
+      <a href="pages/web.html" style="border-top:2px solid #7a5ab5"><small>In the browser</small><b>Web apps</b><small>Tools and experiments that run right in your browser. No install, just click.</small></a>
+      <a href="pages/apps.html" style="border-top:2px solid #23845a"><small>On your phone</small><b>Apps</b><small>Hplay, a music player for Android with a click wheel. Free, no account, in beta now.</small></a>
+      <a href="pages/games.html" style="border-top:2px solid #3d9142"><small>Press start</small><b>Games</b><small>Games and interactive experiments — some on itch.io, some living right here.</small></a>
+      <a href="pages/study.html" style="border-top:2px solid #3566b5"><small>Learn by doing</small><b>Study</b><small>Interactive courses for the INF.02 exam — Linux, Bash, batch files.</small></a>
+      <a href="pages/extensions.html" style="border-top:2px solid #b5873a"><small>For your browser</small><b>Extensions</b><small>Browser extensions that fix the sites I actually use.</small></a>
+      <a href="pages/terminal.html" style="border-top:2px solid #1f8059"><small>Terminal edition</small><b>Terminal</b><small>Installable command-line tools for Windows, macOS and Linux.</small></a>
+      <a href="pages/archives.html" style="border-top:2px solid #b23a2e"><small>The unfinished</small><b>Archives</b><small>Projects that never made it. Scope creep, lost motivation, bad timing.</small></a>
+    </div>
+  </section>
+
   <section class="fade" style="animation-delay:.1s">
     <div class="label">The numbers</div>
     <div class="stats">
@@ -101,19 +115,6 @@ footer { display:flex; justify-content:space-between; padding:14px 64px; border-
   <section class="fade" style="animation-delay:.2s">
     <div class="label">Top tags</div>
     <div class="tags" id="tags"></div>
-  </section>
-
-  <section class="fade" style="animation-delay:.3s">
-    <div class="label">Explore</div>
-    <div class="cats">
-      <a href="pages/web.html">WEB APPS<small>Browser tools</small></a>
-      <a href="pages/apps.html">APPS<small>Android</small></a>
-      <a href="pages/games.html">GAMES<small>Press start</small></a>
-      <a href="pages/study.html">STUDY<small>Learn by doing</small></a>
-      <a href="pages/extensions.html">EXTENSIONS<small>For your browser</small></a>
-      <a href="pages/terminal.html">TERMINAL<small>CLI tools</small></a>
-      <a href="pages/archives.html">ARCHIVES<small>The unfinished</small></a>
-    </div>
   </section>
 </main>
 
