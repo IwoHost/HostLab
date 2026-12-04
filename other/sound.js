@@ -1,6 +1,6 @@
 /* HostLab sound library — tiny Web Audio synth, no audio files.
    HostSound.whoosh(speed) · HostSound.tick() · HostSound.pop() · HostSound.toggle()
-   Auto: whoosh on fast mouse moves, tick on hovering links/cards, pop on click.
+   Auto: tick on hovering links/cards, pop on click.
    Browsers only allow sound after the first click / key press on the page. */
 (function () {
   const KEY = 'hostlab-sound';
@@ -59,6 +59,17 @@
     o.connect(g).connect(master); o.start(t); o.stop(t + 0.15);
   }
 
+  /* soft rising pentatonic chime (used by the nature egg) */
+  function chime() {
+    if (!ready()) return;
+    const t = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = ctx.createGain(); env(g, t + i * 0.09, 0.07, 0.01, 0.6);
+      o.connect(g).connect(master); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.7);
+    });
+  }
+
   function setOn(v) {
     on = v;
     try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) {}
@@ -70,17 +81,6 @@
   function unlock() { init(); if (ctx && ctx.state !== 'running') ctx.resume(); }
   addEventListener('pointerdown', unlock, { capture: true });
   addEventListener('keydown', unlock, { capture: true });
-
-  /* fast mouse = whoosh */
-  let lx = 0, ly = 0, lt = 0, lastWhoosh = 0;
-  addEventListener('mousemove', e => {
-    const now = performance.now(), dt = now - lt;
-    if (dt > 0 && dt < 100) {
-      const v = Math.hypot(e.clientX - lx, e.clientY - ly) / dt; // px per ms
-      if (v > 3 && now - lastWhoosh > 280) { lastWhoosh = now; whoosh(v); }
-    }
-    lx = e.clientX; ly = e.clientY; lt = now;
-  }, { passive: true });
 
   /* hover tick / click pop on interactive things */
   const SEL = 'a, button, [role="button"], .card, .section-card, summary, label';
@@ -108,5 +108,5 @@
     document.body.appendChild(btn);
   });
 
-  window.HostSound = { whoosh, tick, pop, toggle: () => setOn(!on), get on() { return on; } };
+  window.HostSound = { whoosh, tick, pop, chime, toggle: () => setOn(!on), get on() { return on; } };
 })();
