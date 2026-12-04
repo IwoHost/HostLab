@@ -610,11 +610,26 @@ def reset_player(p, role=None, charges=0):
              out_since=None, target=None, charges=charges, box_at={}, quiz=None, asked=set(), task_lock={})
 
 
+STORY_KINDS = {"start", "hunt", "infect", "task", "box_taken", "balloon", "sos", "resume", "end", "battery", "restored"}
+TRACK_EVERY_MS = 5_000   # co tyle zapisujemy, gdzie jest kazdy gracz (do powtorki na koniec)
+
+
 def add_event(g, kind, **data):
     g["event_id"] += 1
     data.update({"id": g["event_id"], "type": kind})
     g["events"].append(data)
     del g["events"][:-60]
+    if kind in STORY_KINDS and g.get("start_at"):   # historia gry do powtorki
+        g.setdefault("story", []).append(dict(data, t=now_ms() - g["start_at"]))
+
+
+def record_track(g, t):
+    """Nagranie gry: co kilka sekund pozycje i role wszystkich graczy."""
+    if g["phase"] != "running" or t - g.get("track_at", 0) < TRACK_EVERY_MS:
+        return
+    g["track_at"] = t
+    g.setdefault("track", []).append([t - g["start_at"], [[p["id"], p["pos"][0], p["pos"][1], p["role"]]
+                                                          for p in g["players"].values() if p["pos"] and p["role"] in ("s", "z")]])
 
 
 
@@ -661,7 +676,7 @@ def infect(g, victim, by, t, signal=False):
     if by:
         by["catches"] += 1
     add_event(g, "infect", who=victim["id"], name=victim["name"], signal=signal,
-              by=by["id"] if by else None, byName=by["name"] if by else None)
+              by=by["id"] if by else None, byName=by["name"] if by else None, pos=victim["pos"])
 
 
 def zone_center(g):
@@ -759,6 +774,8 @@ def tick(g, t):
         if ("go", k) not in g["zone_said"] and t >= start and t < done_at:
             g["zone_said"].add(("go", k))
             add_event(g, "zone", stage=k + 1)
+
+    record_track(g, t)
 
     # strefa
     zone = cur_zone(g, t)
@@ -1362,7 +1379,7 @@ def api_host():
                     reset_player(p, "z" if p["id"] == first else "s", st["radar_start"])
             g.update(phase="countdown", start_at=t + COUNTDOWN_MS, winner=None, ended_at=None,
                      scan=None, hunt_said=False, zone_said=set(), balloon=None, win_reason=None, win_who=None,
-                     boxes_taken={},
+                     boxes_taken={}, track=[], story=[], track_at=0,
                      had_many=sum(1 for p in g["players"].values() if p["role"] == "s") >= 2)
             for x in g["tasks"]:
                 x["done_by"] = x["done_name"] = None
@@ -1388,6 +1405,51 @@ def api_host():
         else:
             return fail("Nieznana akcja.")
         return jsonify({"ok": True})
+
+
+AKTA_FILE = os.path.join(HERE, "akta.txt")
+
+
+@app.post("/api/akta")
+def api_akta():
+    """Sciaga o Iwo dla nowych znajomych: linie z akta.txt (## to naglowek). Tylko w lobby."""
+    body = request.get_json(silent=True) or {}
+    with LOCK:
+        g, me = find(body)
+        if not me:
+            return fail("gone", 404)
+        if g["phase"] != "lobby":
+            return fail("Akta są zamknięte w czasie gry.")
+    try:
+        with open(AKTA_FILE, encoding="utf-8") as f:
+            lines = [l.strip() for l in f if l.strip() and not l.lstrip().startswith("#") or l.startswith("## ")]
+    except OSError:
+        lines = []
+    return jsonify({"lines": [l.strip() for l in lines if l.strip()]})
+
+
+@app.post("/api/replay")
+def api_replay():
+    """Nagranie skonczonej gry: kto gdzie chodzil, kto kogo zlapal, jak kurczyla sie strefa."""
+    body = request.get_json(silent=True) or {}
+    with LOCK:
+        g, me = find(body)
+        if not me:
+            return fail("gone", 404)
+        if g["phase"] != "ended" or not g.get("track"):
+            return fail("Powtórka będzie po końcu gry.")
+        start, end = g["start_at"], g["ended_at"] or g["end_at"]
+        zones = []
+        for m in range(0, int((end - start) / 60_000) + 2):
+            t = min(end, start + m * 60_000)
+            zones.append([t - start, cur_zone(g, t)])
+        return jsonify({
+            "track": g["track"], "story": g.get("story", []), "zones": zones,
+            "names": {p["id"]: p["name"] for p in g["players"].values()},
+            "home": g["home"], "tasks": [x["pos"] for x in g["tasks"]], "boxes": g["boxes"],
+            "huntAt": g["hunt_at"] - start, "length": end - start,
+            "winner": g["winner"], "winReason": g["win_reason"],
+        })
 
 
 @app.post("/api/act")
@@ -1503,7 +1565,7 @@ def api_act():
                 me["asked"].add(q["q"])
             me["box_at"][i] = t
             g["boxes_taken"][i] = me["name"]      # skrzynka jest jednorazowa: otwiera ja jedna osoba
-            add_event(g, "box_taken", name=me["name"], box=i)
+            add_event(g, "box_taken", name=me["name"], box=i, pos=g["boxes"][i])
             me["quiz"] = {"items": items, "n": 0, "got": 0, "until": t + QUIZ_TIME_MS}
             return jsonify({"ok": True, "questions": [{"q": x["q"], "opts": x["opts"]} for x in items]})
 
@@ -1560,7 +1622,7 @@ def api_act():
                 if good and not task["done_by"]:
                     task["done_by"], task["done_name"] = me["id"], me["name"]
                     done_n = tasks_done(g)
-                    add_event(g, "task", name=me["name"], done=done_n, goal=st["tasks_goal"])
+                    add_event(g, "task", name=me["name"], done=done_n, goal=st["tasks_goal"], idx=i)
                     if st["tasks_goal"] and done_n >= st["tasks_goal"]:
                         finish(g, "s", t, "tasks")
                 elif not good:
