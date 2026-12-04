@@ -103,6 +103,7 @@ TASK_RADIUS_M = 30        # z tej odleglosci mozna zrobic zadanie
 BALLOON_RADIUS_M = 25     # tak blisko balonu trzeba dobiec
 BALLOON_MIN_M = 400       # balon pojawia sie co najmniej tak daleko od ostatniego czlowieka (jesli sie da)
 ZONE_FILE = os.path.join(HERE, "strefa.json")       # zapamietana granica wsi
+LAYOUT_FILE = os.path.join(HERE, "uklad.json")      # zapamietane skrzynki, zadania i meta z ostatniego lobby
 QUIZ_FILE = os.path.join(HERE, "pytania.txt")       # pytania do skrzynek
 VILLAGE_QUERY = "Minkowice Oławskie, gmina Jelcz-Laskowice"
 MAX_PLAYERS = 40
@@ -295,6 +296,33 @@ def save_zone(pts):
             json.dump(pts, f)
     except OSError:
         pass
+
+
+def save_layout(g):
+    """Zapisuje rozstawienie z lobby, zeby nastepna gra (np. na imprezie) zaczela z tym samym."""
+    try:
+        with open(LAYOUT_FILE, "w", encoding="utf-8") as f:
+            json.dump({"boxes": g["boxes"], "tasks": [x["pos"] for x in g["tasks"]], "home": g["home"]}, f)
+    except OSError:
+        pass
+
+
+def load_layout(g):
+    try:
+        with open(LAYOUT_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+        boxes = read_points(d.get("boxes"), MAX_BOXES)
+        tasks = read_points(d.get("tasks"), 200)
+        home = read_points([d.get("home")], 1)[0] if d.get("home") else None
+    except (OSError, ValueError, TypeError, IndexError, AttributeError):
+        return False
+    if boxes:
+        g["boxes"] = boxes
+    if tasks:
+        g["tasks"] = make_tasks(tasks)
+    if home:
+        g["home"] = home
+    return True
 
 
 LAST_FETCH_FAIL = [0]
@@ -834,6 +862,8 @@ def load_state():
             if g["phase"] == "running":
                 add_event(g, "restored", down=down)
             GAMES[code] = g
+        if GAMES and not os.path.exists(LAYOUT_FILE):   # rozstawienie z gry sprzed aktualizacji
+            save_layout(max(GAMES.values(), key=lambda x: x["last_tick"]))
     return len(data.get("games", {}))
 
 
@@ -1020,6 +1050,7 @@ def api_create():
         g = GAMES[code]
         g["zone"], g["zone_source"] = (zone, src) if zone else (default_zone(), "kolo")
         g["tasks"] = make_tasks(spread_points(g, g["settings"]["tasks_total"]))
+        load_layout(g)     # twoje rozstawienie skrzynek, zadan i mety z poprzedniego lobby
         return jsonify({"code": code, "pid": host["id"], "token": host["token"]})
 
 
@@ -1118,6 +1149,7 @@ def api_host():
             except (TypeError, ValueError, IndexError):
                 return fail("Zły punkt mety.")
             g["home"] = pt
+            save_layout(g)
 
         elif action == "tasks_random":
             if g["phase"] != "lobby":
@@ -1131,6 +1163,7 @@ def api_host():
                 g["tasks"] = make_tasks(read_points(body.get("tasks"), 200))
             except (TypeError, ValueError, IndexError):
                 return fail("Zły punkt zadania.")
+            save_layout(g)
 
         elif action == "boxes":
             if g["phase"] != "lobby":
@@ -1140,6 +1173,7 @@ def api_host():
                 g["boxes_taken"] = {}
             except (TypeError, ValueError, IndexError):
                 return fail("Zły punkt skrzynki.")
+            save_layout(g)
 
         elif action == "settings":
             if g["phase"] != "lobby":
