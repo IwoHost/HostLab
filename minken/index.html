@@ -604,6 +604,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <label for="sRRange">Zasięg radaru<small>metrów</small></label><input class="inp" id="sRRange" type="number" inputmode="numeric" min="50" max="1000">
       <label for="sQuizN">Pytań przy skrzynce<small>każda dobra odpowiedź to 1 klisza</small></label><input class="inp" id="sQuizN" type="number" inputmode="numeric" min="1" max="10">
       <label for="sStages">Strefa kurczy się<small>tyle razy w trakcie gry, 0 wyłącza</small></label><input class="inp" id="sStages" type="number" inputmode="numeric" min="0" max="12">
+      <label for="sZoneMax">Strefa na start<small>najwyżej tyle metrów od mety (obcina lasy i dalekie pola), 0 = cała granica wsi</small></label><input class="inp" id="sZoneMax" type="number" inputmode="numeric" min="0" max="8000">
       <label for="sFinal">Strefa na koniec<small>metrów wokół mety</small></label><input class="inp" id="sFinal" type="number" inputmode="numeric" min="30" max="2000">
       <label for="sGoal">Zadań do naprawy nadajnika<small>tyle zrobionych zadań = wygrana ludzi, 0 wyłącza</small></label><input class="inp" id="sGoal" type="number" inputmode="numeric" min="0" max="200">
       <label for="sTaskN">Punktów z zadaniami na mapie<small>więcej niż potrzeba, bo strefa się kurczy; działa przy losowaniu</small></label><input class="inp" id="sTaskN" type="number" inputmode="numeric" min="0" max="200">
@@ -1608,7 +1609,7 @@ $('scrim').addEventListener('click',closeSheets);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheets(); });
 const FIELDS=[['sDur','duration',60],['sHead','head_start',60],['sScanS','scan_survivors',1],['sScream','scream_cd',1],['sHeart','heartbeat_m',1],
   ['sRStart','radar_start',1],['sRMax','radar_max',1],['sRRange','radar_range',1],['sQuizN','quiz_n',1],
-  ['sStages','shrink_stages',1],['sFinal','final_radius',1],['sLost','lost_infect',1],
+  ['sStages','shrink_stages',1],['sZoneMax','zone_max',1],['sFinal','final_radius',1],['sLost','lost_infect',1],
   ['sGoal','tasks_goal',1],['sTaskN','tasks_total',1],['sBalloon','balloon_time',60]];
 function fillSettings(s){ FIELDS.forEach(f=>{ $(f[0]).value=+(s[f[1]]/f[2]).toFixed(1); }); }
 $('setBtn').addEventListener('click',()=>{
@@ -1619,8 +1620,8 @@ $('setBtn').addEventListener('click',()=>{
   sel.value=v.settings.first; if(sel.value!==v.settings.first) sel.value='host';
   openSheet('setSheet',$('setBtn'));
 });
-$('preReal').addEventListener('click',()=>fillSettings({duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,final_radius:150,lost_infect:600,tasks_goal:40,tasks_total:50,balloon_time:1800}));
-$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
+$('preReal').addEventListener('click',()=>fillSettings({duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,zone_max:1500,final_radius:150,lost_infect:600,tasks_goal:40,tasks_total:50,balloon_time:1800}));
+$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,zone_max:1500,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
 $('setSave').addEventListener('click',async()=>{
   const st={first:$('firstSel').value};
   FIELDS.forEach(f=>{ st[f[1]]=Math.round((parseFloat($(f[0]).value)||0)*f[2]); });
@@ -1718,7 +1719,7 @@ const SIM={on:false};
       if(A.balloon){ step(a.p,a.p,A.balloon.p,1.6); if(dist(a.p,A.balloon.p)<25){ A.end=['s','balon: '+a.name+' odleciał']; } return; }
       if(!inPoly(a.p,zone)){ step(a.p,a.p,[0,0],1.5); a.goal=null; return; }
       const near=zs.filter(z=>hunt&&dist(z.p,a.p)<70)[0];
-      if(near||a.flee>0){ if(near){ a.flee=15; a.from=near.p.slice(); } a.flee--; const d=[a.p[0]-a.from[0],a.p[1]-a.from[1]], L2=Math.hypot(...d)||1;
+      if(near||a.flee>0){ if(near&&!(a.tired>0)){ a.flee=15; a.from=near.p.slice(); } a.flee--; a.run=(a.run||0)+1; if(a.run>40){ a.tired=60; a.run=0; } if(a.tired>0){ a.tired--; a.flee=0; step(a.p,a.p,[0,0],1.2); return; } const d=[a.p[0]-a.from[0],a.p[1]-a.from[1]], L2=Math.hypot(...d)||1;
         const to=[a.p[0]+d[0]/L2*10,a.p[1]+d[1]/L2*10]; if(inPoly(to,zone)) step(a.p,a.p,to,2.6); else step(a.p,a.p,[0,0],2.6); a.busy=0; return; }
       if(a.busy>0){ a.busy--; if(a.busy===0&&a.goal){ const x=a.goal; if(!x.done){ if(Math.random()<0.75){ x.done=true; A.done++; if(A.done%5===0||A.done===A.goal) log('nadajnik '+A.done+'/'+A.goal); } else a.lock[A.tasks.indexOf(x)]=t+st.task_lock; } a.goal=null; } return; }
       if(!a.goal||a.goal.done||!inPoly(a.goal.p,zone)){
@@ -1734,8 +1735,8 @@ const SIM={on:false};
       if(A.balloon) tgt=A.balloon.p;
       else{ surv.forEach((s,i)=>{ const d=dist(z.p,s.p); const p= d<60?s.p:(A.scan[A.agents.filter(x=>!x.z).indexOf(s)]||s.p); const dd=dist(z.p,p); if(dd<bd){ bd=dd; tgt=p; } }); }
       if(!tgt) return; const close=surv.some(s=>dist(z.p,s.p)<60);
-      step(z.p,z.p,inPoly(tgt,zone)?tgt:[0,0],close?2.9:1.7);
-      surv.forEach(s=>{ if(!s.z&&dist(z.p,s.p)<4){ s.z=true; z.k++; log(s.name+' złapany'); } });
+      step(z.p,z.p,tgt,close?3.0:1.7);
+      surv.forEach(s=>{ if(!s.z&&dist(z.p,s.p)<6){ s.z=true; z.k++; log(s.name+' złapany'); } });
     });
     const left=A.agents.filter(a=>!a.z);
     if(!A.end&&A.goal&&A.done>=A.goal) A.end=['s','ludzie naprawili nadajnik ('+A.done+' zadań)'];
