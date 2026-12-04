@@ -975,15 +975,30 @@ function onEvent(e){
 
 /* ================= RENDER ================= */
 const WORLD=[[-85,-179.9],[85,-179.9],[85,179.9],[-85,179.9]];
+let lockBounds=null;
+function lockMap(){
+  if(!lockBounds) return;
+  map.invalidateSize();
+  map.setMaxBounds(lockBounds);
+  let z=map.getBoundsZoom(lockBounds,false);
+  if(!isFinite(z)) z=13;
+  map.setMinZoom(Math.max(11,Math.min(z,15)));   // nigdy nie da się oddalić dalej niż na całą okolicę wsi
+  if(map.getZoom()<map.getMinZoom()) map.setZoom(map.getMinZoom());
+}
+window.addEventListener('resize',()=>setTimeout(lockMap,200));
+// zanim przyjdzie granica z serwera, mapa i tak nie pozwala uciec z okolic Minkowic
+lockBounds=L.latLng(HOME).toBounds(6000); setTimeout(lockMap,0);
 function renderZone(v){
   /* lock the map to the game area: the rest of the world is out of reach */
   const base=(v.zoneBase&&v.zoneBase.length>2)?v.zoneBase:null;
   const bk=JSON.stringify(base)+v.phase;
   if(base&&bk!==boundsKey){
     const first=boundsKey===''; boundsKey=bk;
-    const b=L.latLngBounds(base), pad=b.pad(v.phase==='lobby'?0.6:0.3);
-    map.setMaxBounds(pad);
-    map.setMinZoom(Math.max(3,Math.min(map.getBoundsZoom(pad,true),16)));
+    let b=L.latLngBounds(base);
+    // granica większa niż ~12 km to na pewno nie Minkowice: blokujemy wtedy okolicę mety
+    if(b.getNorthWest().distanceTo(b.getSouthEast())>12000) b=L.latLng(v.home||HOME).toBounds(5000);
+    lockBounds=b.pad(v.phase==='lobby'?0.6:0.3);
+    lockMap();
     if(first&&v.phase!=='running') map.fitBounds(b,{paddingTopLeft:[20,130],paddingBottomRight:[20,320]});
   }
   const key=JSON.stringify([v.zone,v.zoneNext,v.home]);
