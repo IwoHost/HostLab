@@ -1713,7 +1713,7 @@ const SIM={on:false};
     const t=++A.t, f=frac(t), zone=zoneAt(f), hunt=t>=st.head_start, surv=A.agents.filter(a=>!a.z), zs=A.agents.filter(a=>a.z);
     const stageNow=A.plan.filter(x=>t>=x).length; if(stageNow!==A.stage){ if(A.stage!=null) log('strefa: etap '+stageNow+'/'+A.plan.length); A.stage=stageNow; }
     A.zone=zone;
-    if(hunt&&t>=A.scanAt){ A.scan=surv.map(a=>a.p.slice()); A.scanAt+=st.scan_survivors; }
+    if(hunt&&t>=A.scanAt){ surv.forEach(a=>{ a.scanP=a.p.slice(); }); A.scanAt+=st.scan_survivors; }
     // ludzie
     surv.forEach(a=>{
       if(A.balloon){ step(a.p,a.p,A.balloon.p,1.6); if(dist(a.p,A.balloon.p)<25){ A.end=['s','balon: '+a.name+' odleciał']; } return; }
@@ -1730,12 +1730,19 @@ const SIM={on:false};
       else step(a.p,a.p,a.wander,1.2);
     });
     // zombie
+    const claimed=new Map();   // każdy zombie goni kogoś innego, jeśli się da
     if(hunt) zs.forEach(z=>{
-      let tgt=null,bd=1e9;
-      if(A.balloon) tgt=A.balloon.p;
-      else{ surv.forEach((s,i)=>{ const d=dist(z.p,s.p); const p= d<60?s.p:(A.scan[A.agents.filter(x=>!x.z).indexOf(s)]||s.p); const dd=dist(z.p,p); if(dd<bd){ bd=dd; tgt=p; } }); }
-      if(!tgt) return; const close=surv.some(s=>dist(z.p,s.p)<60);
+      if(!z.off) z.off=[(Math.random()-0.5)*80,(Math.random()-0.5)*80];
+      let tgt=null,bd=1e9,who=null;
+      if(A.balloon) tgt=[A.balloon.p[0]+z.off[0]*0.3,A.balloon.p[1]+z.off[1]*0.3];
+      else surv.forEach(s=>{ const d=dist(z.p,s.p), p=d<60?s.p:(s.scanP||null); if(!p) return;
+        const cost=dist(z.p,p)+(claimed.get(s)||0)*500; if(cost<bd){ bd=cost; tgt=p; who=s; } });
+      if(who) claimed.set(who,(claimed.get(who)||0)+1);
+      if(!tgt) tgt=z.wander&&dist(z.p,z.wander)>10?z.wander:(z.wander=rndIn(zone,[0,0],600));
+      const close=surv.some(s=>dist(z.p,s.p)<60);
+      if(!close&&!A.balloon) tgt=[tgt[0]+z.off[0],tgt[1]+z.off[1]];   // z daleka idą w rozsypce, nie jeden za drugim
       step(z.p,z.p,tgt,close?3.0:1.7);
+      zs.forEach(o=>{ if(o!==z){ const d=dist(z.p,o.p); if(d<15&&d>0.01){ z.p[0]+=(z.p[0]-o.p[0])/d*1.5; z.p[1]+=(z.p[1]-o.p[1])/d*1.5; } } });
       surv.forEach(s=>{ if(!s.z&&dist(z.p,s.p)<6){ s.z=true; z.k++; log(s.name+' złapany'); } });
     });
     const left=A.agents.filter(a=>!a.z);
