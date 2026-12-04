@@ -61,6 +61,7 @@ DEFAULTS = {
     "box_cd": 600,           # po ilu sekundach ten sam gracz moze znow otworzyc ta sama skrzynke
     "shrink_stages": 4,      # ile razy strefa sie kurczy
     "final_radius": 150,     # promien strefy na koniec, wokol mety (domu)
+    "zone_max": 1500,        # strefa na start: najwyzej tyle metrow od mety (obcina lasy i dalekie pola); 0 = cala granica
     "final_hold": 900,       # tyle sekund przed koncem strefa ma juz koncowy rozmiar
     "lost_infect": 600,      # ocalaly bez zasiegu tyle sekund zamienia sie w zombie (0 = wylaczone)
     "tasks_goal": 40,        # tyle zadan na mapie trzeba zrobic, zeby naprawic nadajnik (= wygrana ludzi)
@@ -84,6 +85,7 @@ LIMITS = {
     "box_cd": (0, 3600),
     "shrink_stages": (0, 12),
     "final_radius": (30, 2000),
+    "zone_max": (0, 8000),
     "final_hold": (0, 3600),
     "lost_infect": (0, 1800),
     "tasks_goal": (0, 200),
@@ -389,6 +391,34 @@ def shrink_point(v, home, f, radius):
     target = min(r, radius)
     nr = r + (target - r) * f
     return offset(home, north * nr / r, east * nr / r)
+
+
+def clip_zone(pts, home, radius):
+    """Obcina granice do kola wokol mety: punkty dalej niz radius trafiaja na okrag."""
+    if not pts or not radius or len(pts) < 3:
+        return pts
+    if all(dist_m(home, v) <= radius for v in pts):
+        return pts            # cala granica i tak miesci sie w kole: nic nie ruszamy
+    dense = []
+    for i, a in enumerate(pts):
+        b = pts[(i + 1) % len(pts)]
+        n = max(1, int(dist_m(a, b) / 40))
+        dense += [[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n] for k in range(n)]
+    out = []
+    for v in dense:
+        east, north = delta_m(home, v)
+        r = math.hypot(east, north)
+        out.append(list(v) if r <= radius else offset(home, north * radius / r, east * radius / r))
+    return simplify(out + [out[0]], tol_m=8)
+
+
+def set_zone(g, full, src):
+    """Ustawia granice gry: pelna (z mapy albo pliku) zostaje w zapasie, a gra dostaje obcieta do zone_max."""
+    g["zone_full"], g["zone_source"] = full, src
+    if src in ("osm", "plik"):
+        g["zone"] = clip_zone(full, g["home"], g["settings"].get("zone_max", 0))
+    else:
+        g["zone"] = full
 
 
 def zone_at(g, f):
@@ -1048,9 +1078,10 @@ def api_create():
         }
         zone, src = village_zone()
         g = GAMES[code]
-        g["zone"], g["zone_source"] = (zone, src) if zone else (default_zone(), "kolo")
-        g["tasks"] = make_tasks(spread_points(g, g["settings"]["tasks_total"]))
-        load_layout(g)     # twoje rozstawienie skrzynek, zadan i mety z poprzedniego lobby
+        has_layout = load_layout(g)     # twoje rozstawienie skrzynek, zadan i mety z poprzedniego lobby
+        set_zone(g, *((zone, src) if zone else (default_zone(), "kolo")))
+        if not has_layout or not g["tasks"]:
+            g["tasks"] = make_tasks(spread_points(g, g["settings"]["tasks_total"]))
         return jsonify({"code": code, "pid": host["id"], "token": host["token"]})
 
 
@@ -1123,9 +1154,7 @@ def api_host():
                 return fail("Zły punkt granicy.")
             if pts and len(pts) < 3:
                 return fail("Granica potrzebuje co najmniej 3 punktów.")
-            g["zone"] = pts
-            g["zone_source"] = "host"
-            g["tasks"] = make_tasks(spread_points(g, g["settings"]["tasks_total"]))
+            set_zone(g, pts, "host")
             if pts:
                 save_zone(pts)   # nastepna gra zacznie z ta sama granica
             for b in g["players"].values():   # boty wracaja do nowej strefy
@@ -1138,8 +1167,7 @@ def api_host():
             zone, src = village_zone(force=True)
             if not zone:
                 return fail("Nie udało się pobrać granic wsi. Sprawdź internet na komputerze albo narysuj granicę sam.")
-            g["zone"], g["zone_source"] = zone, src
-            g["tasks"] = make_tasks(spread_points(g, g["settings"]["tasks_total"]))
+            set_zone(g, zone, src)
 
         elif action == "home":
             if g["phase"] != "lobby":
@@ -1149,6 +1177,8 @@ def api_host():
             except (TypeError, ValueError, IndexError):
                 return fail("Zły punkt mety.")
             g["home"] = pt
+            if g.get("zone_full") and g["zone_source"] in ("osm", "plik"):
+                set_zone(g, g["zone_full"], g["zone_source"])   # obciecie liczy sie od nowej mety
             save_layout(g)
 
         elif action == "tasks_random":
@@ -1189,6 +1219,8 @@ def api_host():
             if st["radar_max"]:
                 st["radar_start"] = min(st["radar_start"], st["radar_max"])
             st["head_start"] = min(st["head_start"], max(0, st["duration"] - 30))
+            if "zone_max" in new and g.get("zone_full") and g["zone_source"] in ("osm", "plik"):
+                set_zone(g, g["zone_full"], g["zone_source"])
             first = new.get("first")
             if first in ("host", "random") or first in g["players"]:
                 st["first"] = first
