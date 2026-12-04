@@ -1000,7 +1000,7 @@ def view(g, me, t, since):
         item = {
             "id": p["id"], "name": p["name"], "bot": p["bot"], "online": online,
             "gps": bool(p["pos"]), "acc": p["acc"], "soundOk": p["sound_ok"] or p["bot"],
-            "bat": p.get("bat"),
+            "bat": p.get("bat"), "akta": bool(p.get("akta")),
             "role": None if hide_roles else p["role"],
             "pos": None, "kind": None, "at": None,
         }
@@ -1070,7 +1070,7 @@ def view(g, me, t, since):
         "balloon": g["balloon"], "balloonRadius": BALLOON_RADIUS_M,
         "scan": g["scan"] if phase == "running" else None,
         "me": {
-            "id": me["id"], "name": me["name"], "role": None if hide_roles else me["role"],
+            "id": me["id"], "name": me["name"], "role": None if hide_roles else me["role"], "akta": bool(me.get("akta")),
             "pos": me["pos"], "catches": me["catches"], "infectedAt": me["infected_at"],
             "screamReadyAt": me["scream_at"] + s["scream_cd"] * 1000,
             "charges": me["charges"], "danger": danger, "outLeft": out_left,
@@ -1347,6 +1347,11 @@ def api_host():
                 b["pos"] = random_point(g)
                 g["players"][b["id"]] = b
 
+        elif action == "akta":
+            pid = body.get("target")         # host daje / zabiera akta konkretnej osobie (np. nowym znajomym)
+            if pid in g["players"]:
+                g["players"][pid]["akta"] = not g["players"][pid].get("akta")
+
         elif action == "kick":
             pid = body.get("target")
             if pid in g["players"] and pid != g["host"]:
@@ -1412,14 +1417,15 @@ AKTA_FILE = os.path.join(HERE, "akta.txt")
 
 @app.post("/api/akta")
 def api_akta():
-    """Sciaga o Iwo dla nowych znajomych: linie z akta.txt (## to naglowek). Tylko w lobby."""
+    """Sciaga o Iwo dla nowych znajomych: linie z akta.txt (## to naglowek). Tylko dla osob, ktorym host je dal
+    (przez cala gre); host moze je podejrzec w lobby."""
     body = request.get_json(silent=True) or {}
     with LOCK:
         g, me = find(body)
         if not me:
             return fail("gone", 404)
-        if g["phase"] != "lobby":
-            return fail("Akta są zamknięte w czasie gry.")
+        if not me.get("akta") and not (g["host"] == me["id"] and g["phase"] == "lobby"):
+            return fail("Akta dostają tylko osoby, którym da je host.")
     try:
         with open(AKTA_FILE, encoding="utf-8") as f:
             lines = [l.strip() for l in f if l.strip() and not l.lstrip().startswith("#") or l.startswith("## ")]
