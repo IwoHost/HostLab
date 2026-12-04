@@ -154,6 +154,8 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 @keyframes toast{0%{opacity:0;transform:scale(1.7) rotate(-3deg)}7%{opacity:1;transform:scale(1) rotate(-1deg)}88%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 .card{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding:16px 16px 8px;border-radius:4px;max-height:64%;overflow-y:auto;
   background:var(--card);border:1.5px solid var(--hair);box-shadow:inset 0 0 0 4px rgba(var(--fog),.5),inset 0 0 0 5px var(--hair);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#simCard{max-height:52%}
+@media (min-width:900px){ #simCard{left:16px;right:auto;bottom:16px;top:auto;width:420px;max-height:calc(100% - 120px);margin:0} }
 .card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;text-transform:uppercase;line-height:1}
 .codepill{border:1.5px dashed var(--ink);border-radius:2px;background:transparent;min-height:44px;padding:0 14px;font-family:var(--stencil);font-size:22px;letter-spacing:.16em}
 .players{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
@@ -398,11 +400,30 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
         <button type="button" class="btn" id="invBtn">Zaproś</button>
       </div>
       <div class="step"><button type="button" id="botMinus" aria-label="Mniej botów">−</button><span id="botN">Boty: 0</span><button type="button" id="botPlus" aria-label="Więcej botów">+</button></div>
+      <button type="button" class="btn" id="simBtn">Symulacja (timelaps z botami)</button>
       <button type="button" class="btn" id="playBtn" aria-pressed="true">Ty: grasz</button>
       <button type="button" class="cta" id="startBtn">Start</button>
     </div>
     <div class="cap" id="waitLine" hidden>Czekamy, aż host wystartuje grę.</div>
     <div class="between"><span class="cap">Ortofotomapa © GUGiK (geoportal.gov.pl) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span><button type="button" class="textbtn" id="leaveBtn">Wyjdź z gry</button></div>
+  </section>
+
+  <!-- SIMULATION (host only, nothing goes to the server) -->
+  <section class="card" id="simCard" hidden>
+    <div class="between"><h2>Symulacja</h2><b id="simClock" style="font-size:26px">0:00</b></div>
+    <div class="cap" id="simPlan"></div>
+    <div class="cap" id="simStat" aria-live="polite"></div>
+    <div class="bar" aria-hidden="true"><div id="simBar"></div></div>
+    <div class="cap" id="simLog" style="min-height:3.2em"></div>
+    <div class="row">
+      <button type="button" class="btn" id="simPause">Pauza</button>
+      <button type="button" class="btn" id="simSpeed">Szybkość ×150</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="simAgain">Od nowa</button>
+      <button type="button" class="btn" id="simClose">Zamknij</button>
+    </div>
+    <div class="cap">Zielone kropki to ludzie, czerwone to zombie, niebieska to balon. Tylko podgląd na twoim ekranie, gracze go nie widzą.</div>
   </section>
 
   <!-- DRAW CARD (boundary or boxes) -->
@@ -617,7 +638,7 @@ const $=id=>document.getElementById(id);
 const app=$('app');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Minkowice Oławskie: where the map opens before anyone has GPS */
-const HOME=[51.015790,17.459145];
+const HOME=[51.0202,17.4606];
 const fmt=ms=>{
   const s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), ss=String(s%60).padStart(2,'0');
   return h?h+':'+String(m).padStart(2,'0')+':'+ss:m+':'+ss;
@@ -934,7 +955,7 @@ function apply(v){
   }
 
   $('head').hidden=false;
-  $('lobbyCard').hidden=!(v.phase==='lobby'&&!S.draw);
+  $('lobbyCard').hidden=!(v.phase==='lobby'&&!S.draw&&!SIM.on);
   $('drawCard').hidden=!(v.phase==='lobby'&&S.draw);
   $('gameCard').hidden=v.phase!=='running';
   renderZone(v); renderBoxes(v); renderPlayers(v); renderHead(v);
@@ -1646,6 +1667,122 @@ document.querySelectorAll('[data-rules]').forEach(b=>b.addEventListener('click',
 }));
 $('invBtn').addEventListener('click',()=>invite($('invBtn')));
 $('codeBtn').addEventListener('click',()=>invite($('codeBtn')));
+
+/* ================= SYMULACJA (timelaps gry z botami, tylko na ekranie hosta) ================= */
+const SIM={on:false};
+(function(){
+  const R=111320;
+  let O=null, cosO=1, st=null, A=null, layer=null, raf=0, speed=150, paused=false, speeds=[60,150,400];
+  const xy=ll=>[(ll[1]-O[1])*R*cosO,(ll[0]-O[0])*R];
+  const ll=p=>[O[0]+p[1]/R,O[1]+p[0]/(R*cosO)];
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  function inPoly(p,poly){ let c=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const a=poly[i],b=poly[j];
+    if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]) c=!c; } return c; }
+  function area(poly){ let s=0; for(let i=0,j=poly.length-1;i<poly.length;j=i++) s+=poly[j][0]*poly[i][1]-poly[i][0]*poly[j][1]; return Math.abs(s)/2; }
+  function plan(){ // to samo co serwer: etapy kończą się równo między ruszeniem zombie a końcem minus czas na finał
+    const n=st.shrink_stages; if(!n) return [];
+    const begin=st.head_start, end=Math.max(begin+n*120, st.duration-st.final_hold);
+    const step=(end-begin)/n; return Array.from({length:n},(_,k)=>begin+step*(k+1));
+  }
+  function frac(t){ const pl=A.plan, n=pl.length; let f=0;
+    for(let k=0;k<n;k++){ const done=pl[k], s0=done-60; if(t>=done) f=(k+1)/n; else if(t>s0){ f=(k+(t-s0)/60)/n; break; } else break; }
+    return f; }
+  function zoneAt(f){ return A.base.map(v=>{ const r=Math.hypot(v[0],v[1]); if(r<1e-6) return v; const tr=Math.min(r,st.final_radius), nr=r+(tr-r)*f; return [v[0]*nr/r,v[1]*nr/r]; }); }
+  function step(dir,p,to,v){ const d=dist(p,to); if(d<0.01) return; const k=Math.min(1,v/d); p[0]+=(to[0]-p[0])*k; p[1]+=(to[1]-p[1])*k; }
+  function log(m){ A.log.unshift(fmt(A.t*1000)+'  '+m); A.log.length=Math.min(A.log.length,3); }
+  function rndIn(zone,near,rad){ for(let i=0;i<300;i++){ const p=[near[0]+(Math.random()*2-1)*rad,near[1]+(Math.random()*2-1)*rad]; if(inPoly(p,zone)) return p; } return near.slice(); }
+  function setup(){
+    const v=S.v; st=Object.assign({},v.settings); if(st.final_hold==null) st.final_hold=900;
+    O=v.home||HOME; cosO=Math.cos(O[0]*Math.PI/180);
+    const n=12;   // tyle kurtek, tyle graczy
+    A={t:0,base:(v.zone||[]).map(xy),tasks:(v.tasks||[]).map(x=>({p:xy(x.pos),done:false})),boxes:(v.boxes||[]).map(b=>({p:xy(b.pos),taken:false})),
+       agents:[],done:0,goal:st.tasks_goal||0,end:null,log:[],balloon:null,hadMany:true,scanAt:st.head_start,scan:[]};
+    A.plan=plan(); A.area0=area(A.base)||1;
+    for(let i=0;i<n;i++) A.agents.push({p:[(Math.random()-0.5)*20,(Math.random()-0.5)*20],z:i===0,goal:null,busy:0,lock:{},flee:0,name:i===0?'zombie 1':'gracz '+(i+1),k:0});
+    if(layer) map.removeLayer(layer); layer=L.layerGroup().addTo(map);
+    A.zoneL=L.polygon(A.base.map(ll),{color:'#E0453A',weight:3,fill:false,interactive:false}).addTo(layer);
+    A.finalL=L.circle(O,{radius:st.final_radius,color:'#E0453A',weight:1,dashArray:'4 6',fill:false,interactive:false}).addTo(layer);
+    A.taskL=A.tasks.map(x=>L.circleMarker(ll(x.p),{radius:4,color:'#E8C547',weight:1,fillColor:'#E8C547',fillOpacity:.9,interactive:false}).addTo(layer));
+    A.agL=A.agents.map(a=>L.circleMarker(ll(a.p),{radius:6,color:'#111',weight:1.5,fillColor:a.z?'#E0453A':'#8BE07A',fillOpacity:1,interactive:false}).addTo(layer));
+    const pl=A.plan.map(x=>Math.round(x/60)+'.');
+    $('simPlan').textContent= pl.length?('Zombie ruszają w '+Math.round(st.head_start/60)+'. minucie. Strefa kurczy się '+pl.length+' razy: kończy etapy w '+pl.join(', ')+' minucie gry (każde kurczenie trwa minutę). Na koniec zostaje koło '+st.final_radius+' m wokół mety, przez ostatnie '+Math.round(st.final_hold/60)+' min.'):'Strefa się nie kurczy (0 etapów w ustawieniach).';
+    log('start: '+n+' graczy, 1 zombie');
+  }
+  function tick(){ // jedna sekunda gry
+    const t=++A.t, f=frac(t), zone=zoneAt(f), hunt=t>=st.head_start, surv=A.agents.filter(a=>!a.z), zs=A.agents.filter(a=>a.z);
+    const stageNow=A.plan.filter(x=>t>=x).length; if(stageNow!==A.stage){ if(A.stage!=null) log('strefa: etap '+stageNow+'/'+A.plan.length); A.stage=stageNow; }
+    A.zone=zone;
+    if(hunt&&t>=A.scanAt){ A.scan=surv.map(a=>a.p.slice()); A.scanAt+=st.scan_survivors; }
+    // ludzie
+    surv.forEach(a=>{
+      if(A.balloon){ step(a.p,a.p,A.balloon.p,1.6); if(dist(a.p,A.balloon.p)<25){ A.end=['s','balon: '+a.name+' odleciał']; } return; }
+      if(!inPoly(a.p,zone)){ step(a.p,a.p,[0,0],1.5); a.goal=null; return; }
+      const near=zs.filter(z=>hunt&&dist(z.p,a.p)<70)[0];
+      if(near||a.flee>0){ if(near){ a.flee=15; a.from=near.p.slice(); } a.flee--; const d=[a.p[0]-a.from[0],a.p[1]-a.from[1]], L2=Math.hypot(...d)||1;
+        const to=[a.p[0]+d[0]/L2*10,a.p[1]+d[1]/L2*10]; if(inPoly(to,zone)) step(a.p,a.p,to,2.6); else step(a.p,a.p,[0,0],2.6); a.busy=0; return; }
+      if(a.busy>0){ a.busy--; if(a.busy===0&&a.goal){ const x=a.goal; if(!x.done){ if(Math.random()<0.75){ x.done=true; A.done++; if(A.done%5===0||A.done===A.goal) log('nadajnik '+A.done+'/'+A.goal); } else a.lock[A.tasks.indexOf(x)]=t+st.task_lock; } a.goal=null; } return; }
+      if(!a.goal||a.goal.done||!inPoly(a.goal.p,zone)){
+        let best=null,bd=1e9; A.tasks.forEach((x,i)=>{ if(x.done||(a.lock[i]||0)>t||!inPoly(x.p,zone)) return; const taken=surv.some(o=>o!==a&&o.goal===x); const d=dist(a.p,x.p)+(taken?400:0); if(d<bd){ bd=d; best=x; } });
+        a.goal=best; if(!best){ a.goal=null; a.wander=a.wander&&inPoly(a.wander,zone)&&dist(a.p,a.wander)>5?a.wander:rndIn(zone,[0,0],400); }
+      }
+      if(a.goal){ if(dist(a.p,a.goal.p)<30) a.busy=40; else step(a.p,a.p,a.goal.p,1.4); }
+      else step(a.p,a.p,a.wander,1.2);
+    });
+    // zombie
+    if(hunt) zs.forEach(z=>{
+      let tgt=null,bd=1e9;
+      if(A.balloon) tgt=A.balloon.p;
+      else{ surv.forEach((s,i)=>{ const d=dist(z.p,s.p); const p= d<60?s.p:(A.scan[A.agents.filter(x=>!x.z).indexOf(s)]||s.p); const dd=dist(z.p,p); if(dd<bd){ bd=dd; tgt=p; } }); }
+      if(!tgt) return; const close=surv.some(s=>dist(z.p,s.p)<60);
+      step(z.p,z.p,inPoly(tgt,zone)?tgt:[0,0],close?2.9:1.7);
+      surv.forEach(s=>{ if(!s.z&&dist(z.p,s.p)<4){ s.z=true; z.k++; log(s.name+' złapany'); } });
+    });
+    const left=A.agents.filter(a=>!a.z);
+    if(!A.end&&A.goal&&A.done>=A.goal) A.end=['s','ludzie naprawili nadajnik ('+A.done+' zadań)'];
+    if(!A.end&&left.length===1&&!A.balloon&&st.balloon_time&&A.agents.length>2){
+      const far=rndIn(zone,[0,0],2000), s=left[0]; let b=far; for(let i=0;i<200&&dist(b,s.p)<400;i++) b=rndIn(zone,[0,0],2000);
+      A.balloon={p:b,until:t+st.balloon_time}; L.circleMarker(ll(b),{radius:10,color:'#fff',weight:2,fillColor:'#4FA3FF',fillOpacity:1,interactive:false}).addTo(layer); log('został '+s.name+', leci balon');
+    }
+    if(!A.end&&A.balloon&&t>=A.balloon.until) A.end=['z','balon odleciał bez nikogo'];
+    if(!A.end&&!left.length) A.end=['z','zombie złapały wszystkich'];
+    if(!A.end&&t>=st.duration) A.end=['s','przetrwali do końca ('+left.length+' ludzi)'];
+    if(A.end&&A.endAt==null) A.endAt=t;
+  }
+  function draw(){
+    A.zoneL.setLatLngs(A.zone.map(ll));
+    A.agents.forEach((a,i)=>{ A.agL[i].setLatLng(ll(a.p)); A.agL[i].setStyle({fillColor:a.z?'#E0453A':'#8BE07A'}); });
+    A.tasks.forEach((x,i)=>{ if(x.done) A.taskL[i].setStyle({fillOpacity:.15,opacity:.3}); });
+    const s=A.agents.filter(a=>!a.z).length, pct=Math.round(area(A.zone)/A.area0*100);
+    $('simClock').textContent=fmt(A.t*1000);
+    $('simStat').textContent='Ludzie '+s+' · zombie '+(A.agents.length-s)+' · nadajnik '+A.done+'/'+A.goal+' · strefa '+pct+'% początkowej';
+    $('simBar').style.width=Math.min(100,A.t/st.duration*100).toFixed(1)+'%';
+    $('simLog').innerHTML=(A.end?('<b>Koniec w '+fmt(A.endAt*1000)+': '+(A.end[0]==='s'?'wygrywają ludzie':'wygrywają zombie')+'</b>, '+A.end[1]+'.'+(A.goOn?'':' „Dalej” pokaże resztę kurczenia.')+'<br>'):'')+A.log.slice(0,A.end?1:3).map(x=>x.replace(/</g,'&lt;')).join('<br>');
+    if(A.end&&!A.goOn) $('simPause').textContent='Dalej (kurczenie)';
+    if(A.t>=st.duration&&A.goOn) A.goOn=false;
+  }
+  let last=0, acc=0;
+  function loop(ts){
+    if(!SIM.on) return; raf=requestAnimationFrame(loop);
+    const dt=last?Math.min(0.1,(ts-last)/1000):0; last=ts;
+    if(paused||(A.end&&!A.goOn)) return;
+    acc+=dt*speed; let n=0; while(acc>=1&&n<2000&&(!A.end||A.goOn)&&A.t<st.duration){ tick(); acc-=1; n++; }
+    draw();
+  }
+  function start(){ if(!S.v||!S.v.zone||S.v.zone.length<3){ toast('Najpierw ustaw granicę.'); return; }
+    SIM.on=true; paused=false; acc=0; last=0; setup(); A.zone=A.base; draw(); $('simPause').textContent='Pauza';
+    $('lobbyCard').hidden=true; $('simCard').hidden=false;
+    const wide=innerWidth>=900, ch=$('simCard').offsetHeight;
+    map.fitBounds(L.latLngBounds(S.v.zone), wide?{paddingTopLeft:[460,90],paddingBottomRight:[30,30]}:{paddingTopLeft:[20,110],paddingBottomRight:[20,ch+30]}); cancelAnimationFrame(raf); raf=requestAnimationFrame(loop); }
+  function stop(){ SIM.on=false; cancelAnimationFrame(raf); if(layer){ map.removeLayer(layer); layer=null; } $('simCard').hidden=true; if(S.v&&S.v.phase==='lobby') $('lobbyCard').hidden=false; }
+  $('simBtn').addEventListener('click',()=>{ sfx('tap'); start(); });
+  $('simClose').addEventListener('click',()=>{ sfx('tap'); stop(); });
+  $('simAgain').addEventListener('click',()=>{ sfx('tap'); start(); });
+  $('simPause').addEventListener('click',()=>{
+    if(A&&A.end&&!A.goOn){ A.goOn=true; paused=false; $('simPause').textContent='Pauza'; return; }   // obejrzyj resztę (kurczenie) mimo końca
+    paused=!paused; $('simPause').textContent=paused?'Dalej':'Pauza'; });
+  $('simSpeed').addEventListener('click',()=>{ speed=speeds[(speeds.indexOf(speed)+1)%speeds.length]; $('simSpeed').textContent='Szybkość ×'+speed; });
+  SIM.stop=stop;
+})();
 
 /* ================= BOOT ================= */
 (function(){
