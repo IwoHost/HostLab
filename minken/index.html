@@ -617,7 +617,7 @@ const $=id=>document.getElementById(id);
 const app=$('app');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Minkowice Oławskie: where the map opens before anyone has GPS */
-const HOME=[51.015790,17.459145];
+const HOME=[51.0202,17.4606];
 const fmt=ms=>{
   const s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), ss=String(s%60).padStart(2,'0');
   return h?h+':'+String(m).padStart(2,'0')+':'+ss:m+':'+ss;
