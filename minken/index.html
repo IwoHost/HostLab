@@ -283,6 +283,8 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 #sosBack{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:44;padding:12px 18px;border:0;border-radius:4px;background:#B3140B;color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
 
 #aktaBody h3{margin:16px 0 6px;font-family:var(--stencil);font-weight:400;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:var(--red-text)}
+.players .ak{width:auto;height:26px;padding:0 8px;border:1px solid var(--hair);border-radius:3px;font-size:12px;letter-spacing:.04em;margin-right:4px;color:var(--ink)}
+.players .ak[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 #aktaBody ul{margin:0 0 8px;padding-left:20px;font-size:15.5px;line-height:1.55}
 #rulesBody h3{margin:18px 0 6px;font-family:var(--stencil);font-weight:400;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--red-text)}
 #rulesBody p{margin:0 0 8px;font-size:15.5px;line-height:1.5}
@@ -497,6 +499,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
     <button type="button" id="sosBtn">Prawdziwy alarm (coś się stało)</button>
     <div class="tools" id="gameTools">
       <button type="button" class="textbtn" id="rulesGame" data-rules>Zasady</button>
+      <button type="button" class="textbtn" id="aktaGameBtn" hidden>Akta</button>
       <button type="button" class="textbtn" id="centerBtn">Wycentruj</button>
       <button type="button" class="textbtn" id="fitBtn">Strefa</button>
       <button type="button" class="textbtn" id="stopBtn" hidden>Zakończ</button>
@@ -656,7 +659,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
   </section>
   <section class="sheet" id="aktaSheet" role="dialog" aria-modal="true" aria-labelledby="aktaT" hidden>
     <div class="between"><h2 id="aktaT">Akta Iwo</h2><button type="button" class="textbtn" data-close>Zamknij</button></div>
-    <p class="cap" style="margin:0">Ściąga dla tych, którzy znają Iwo krócej. Pytania w skrzynkach i zadaniach są właśnie z tego. Po starcie gry akta się zamykają.</p>
+    <p class="cap" style="margin:0">Ściąga dla tych, którzy znają Iwo krócej. Pytania w skrzynkach i zadaniach są właśnie z tego. Masz ją też w czasie gry, pod przyciskiem „Akta” na dole panelu.</p>
     <div id="aktaBody"></div>
     <button type="button" class="cta alive" data-close>Zapamiętane</button>
   </section>
@@ -1147,13 +1150,17 @@ function renderLobby(v){
     const nm=document.createElement('span'); nm.textContent=p.name; li.appendChild(nm);
     const tags=[]; if(p.id===v.me.id) tags.push('ty'); if(p.id===v.host) tags.push('host'); if(p.bot) tags.push('bot');
     const watcher=p.id===v.host&&v.settings.host_plays===0;
+    if(p.akta) tags.push('ma akta');
     if(watcher) tags.push('prowadzi, nie gra');
     else if(!p.gps) tags.push('bez GPS'); else if(!p.soundOk) tags.push('bez testu dźwięku');
     if(p.bat!=null&&p.bat<40) tags.push('bateria '+p.bat+'%');
     if(tags.length){ const t=document.createElement('span'); t.className='t'; t.textContent=tags.join(', '); li.appendChild(t); }
     if(v.isHost&&p.id!==v.me.id&&!p.bot){
       const x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label','Wyrzuć: '+p.name);
-      x.addEventListener('click',()=>host('kick',{target:p.id})); li.appendChild(x);
+      x.addEventListener('click',()=>host('kick',{target:p.id}));
+      const ak=document.createElement('button'); ak.type='button'; ak.className='x ak'; ak.textContent=p.akta?'akta ✓':'akta';
+      ak.setAttribute('aria-pressed',String(!!p.akta)); ak.setAttribute('aria-label',(p.akta?'Zabierz akta: ':'Daj akta: ')+p.name);
+      ak.addEventListener('click',()=>{ sfx('tap'); host('akta',{target:p.id}); }); li.appendChild(ak); li.appendChild(x);
     }
     ul.appendChild(li);
   });
@@ -1167,6 +1174,8 @@ function renderLobby(v){
     : !window.isSecureContext?'GPS wymaga adresu https. Do testu na komputerze użyj symulacji.'
     : 'Szukam GPS…';
   $('hostBox').hidden=!v.isHost; $('waitLine').hidden=v.isHost;
+  $('aktaBtn').hidden=!(v.me.akta||v.isHost);
+  $('aktaBtn').textContent= v.me.akta?'Akta Iwo (ściąga dla ciebie)':'Akta Iwo (podgląd: daj je komuś przyciskiem „akta” na liście)';
   const plays=v.settings.host_plays!==0;
   $('playBtn').textContent= plays?'Ty: grasz (dotknij, żeby tylko prowadzić)':'Ty: tylko prowadzisz (dotknij, żeby grać)';
   $('playBtn').setAttribute('aria-pressed',String(plays));
@@ -1190,6 +1199,7 @@ function setNear(cap,name,pos,d){
   else{ $('nearD').textContent=''; $('nearA').style.visibility='hidden'; }
 }
 function renderGame(v){
+  $('aktaGameBtn').hidden=!v.me.akta;
   if(v.me.role==='x') return renderWatch(v);
   const z=v.me.role==='z', t=now(), st=v.settings;
   $('caughtBtn').hidden=z; $('radarBtn').hidden=z; $('screamBtn').hidden=!z; $('stopBtn').hidden=!v.isHost;
@@ -1562,6 +1572,7 @@ $('loadFile').addEventListener('change',async()=>{
   if(await host('layout_load',{layout:d})) toast('Wczytano zapis z pliku');
 });
 /* akta: ściąga o Iwo z pliku akta.txt na komputerze hosta (nie leży w publicznym repo) */
+$('aktaGameBtn').addEventListener('click',()=>$('aktaBtn').click());
 $('aktaBtn').addEventListener('click',async()=>{
   sfx('tap'); const box=$('aktaBody'); box.textContent='Wczytuję…'; openSheet('aktaSheet',$('aktaBtn'));
   try{ const r=await api('akta'); box.innerHTML='';
