@@ -49,9 +49,10 @@ HOME_BOX_M = 450          # jak daleko od srodka stoja domyslne skrzynki
 # ---------------------------------------------------------------- ustawienia
 # Wszystkie czasy w sekundach, odleglosci w metrach.
 DEFAULTS = {
-    "duration": 9000,        # cala gra razem z ucieczka na start (2,5 h); przetrwac do konca = wygrana ludzi
+    "duration": 7200,        # cala gra razem z ucieczka na start (2 h); przetrwac do konca = wygrana ludzi
     "head_start": 600,       # tyle ocalali maja na ucieczke, zanim zombie ruszy
-    "scan_survivors": 60,    # co ile zombie widza, gdzie sa ocalali
+    "scan_survivors": 60,    # co ile zombie widza, gdzie sa ocalali (na poczatku gry)
+    "scan_slow": 3,          # na koniec (najmniejsza strefa) skan jest tyle razy rzadszy; 1 = zawsze tak samo
     "scream_cd": 300,        # co ile jeden zombie moze zawyc
     "heartbeat_m": 100,      # z jakiej odleglosci ocalaly slyszy bicie serca (0 = wylaczone)
     "radar_start": 4,        # ile ladunkow radaru ma ocalaly na starcie
@@ -77,6 +78,7 @@ LIMITS = {
     "duration": (60, 6 * 3600),
     "head_start": (0, 3600),
     "scan_survivors": (5, 1800),
+    "scan_slow": (1, 10),
     "scream_cd": (5, 3600),
     "heartbeat_m": (0, 300),
     "radar_start": (0, 20),
@@ -486,6 +488,13 @@ def shrink_plan(g):
     return [int(begin + step * (k + 1)) for k in range(n)]
 
 
+def scan_every(g, t):
+    """Co ile ms jest skan: im mniejsza strefa, tym rzadziej (latwiej kogos znalezc i bez tego)."""
+    s = g["settings"]
+    slow = s.get("scan_slow", 1) or 1
+    return int(s["scan_survivors"] * 1000 * (1 + (slow - 1) * shrink_fraction(g, t)))
+
+
 def shrink_fraction(g, t):
     if g.get("balloon"):
         t = min(t, g["balloon"]["at"])     # w czasie ucieczki balonem strefa juz sie nie kurczy
@@ -792,8 +801,10 @@ def tick(g, t):
         snapshot_survivors(g, t)
         sc["n"] += 1
         sc["at"] = t
+        every = scan_every(g, t)
+        sc["every"] = every
         while sc["next"] <= t:
-            sc["next"] += s["scan_survivors"] * 1000
+            sc["next"] += every
 
     # utrata zasiegu: ocalaly, ktory za dlugo milczy, przepada (liczone dopiero od ruszenia zombie)
     if hunting and s["lost_infect"]:
