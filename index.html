@@ -520,6 +520,10 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
 
 /* ── ABOUT + NUMBERS ── */
 .about { padding: 20px 64px 44px; max-width: 760px; }
+.about h2 { font-family: var(--font-display); font-size: clamp(36px, 6vw, 64px); line-height: 1; color: var(--text-primary); margin-bottom: 18px; }
+.about h2 em { font-style: normal; color: #23845a; }
+.about .cur { display: inline-block; width: .45em; height: .08em; background: var(--text-primary); margin-left: .1em; animation: aboutBlink 1s steps(1) infinite; }
+@keyframes aboutBlink { 50% { opacity: 0; } }
 .about p { font-size: 14px; line-height: 1.7; color: var(--text-secondary); }
 .stats { padding: 20px 64px 60px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
 .stat { background: var(--bg); border: 1px solid var(--border); padding: 22px; }
@@ -708,6 +712,7 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
   <span class="grid-label">About me</span>
 </div>
 <section class="about">
+  <h2>Hi, I'm <em>Host</em><span class="cur"></span></h2>
   <!-- TODO: write your bio here -->
   <p>I build small tools, games and experiments for the browser and beyond. More about me soon.</p>
 </section>
