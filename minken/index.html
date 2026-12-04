@@ -398,6 +398,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
         <button type="button" class="btn" id="invBtn">Zaproś</button>
       </div>
       <div class="step"><button type="button" id="botMinus" aria-label="Mniej botów">−</button><span id="botN">Boty: 0</span><button type="button" id="botPlus" aria-label="Więcej botów">+</button></div>
+      <button type="button" class="btn" id="playBtn" aria-pressed="true">Ty: grasz</button>
       <button type="button" class="cta" id="startBtn">Start</button>
     </div>
     <div class="cap" id="waitLine" hidden>Czekamy, aż host wystartuje grę.</div>
@@ -783,12 +784,14 @@ function center(){ S.follow=true; if(S.pos) map.setView(S.pos,Math.max(map.getZo
 /* ================= POSITION ================= */
 function setPos(lat,lng,acc){
   S.pos=[lat,lng]; S.acc=acc==null?null:Math.round(acc);
-  if(!S.centered&&S.code&&S.phase==='running'){ S.centered=true; map.setView(S.pos,17); }
+  if(S.role==='x'){ /* prowadzący: mapa nie jeździ za jego komputerem */ }
+  else if(!S.centered&&S.code&&S.phase==='running'){ S.centered=true; map.setView(S.pos,17); }
   else if(S.follow&&S.phase==='running') map.panTo(S.pos,{animate:true,duration:.8});
   drawMe(); light();
 }
 function drawMe(){
   if(!S.pos||!S.code) return;
+  if(S.role==='x'&&S.phase==='running'){ if(M.me){ map.removeLayer(M.me.m); delete M.me; } return; }
   upsert(M,'me',S.pos,(S.role||'n')+' me',S.phase==='running'?null:'ty');
   if(M.me) M.me.m.setZIndexOffset(1000);
 }
@@ -912,7 +915,7 @@ function apply(v){
     if(v.phase==='running'){
       S.scanN=v.scan.n; S.follow=true; S.centered=false; wake();
       if(prev==='countdown') reveal(v);
-      center();
+      if(v.me.role==='x') fitZone(); else center();
     }
     if(v.phase==='ended') showEnd(v); else $('end').hidden=true;
     if(v.phase!=='running'){ clearRadar(); $('quiz').hidden=true; $('wake').hidden=true; }
@@ -1062,7 +1065,7 @@ function tally(n){
 }
 function renderHead(v){
   const ph=v.phase, s=v.players.filter(p=>p.role==='s').length, z=v.players.filter(p=>p.role==='z').length;
-  $('roleChip').textContent= ph==='running'?(v.me.role==='z'?'Zombie':'Ocalały'): ph==='ended'?'Koniec':'Lobby';
+  $('roleChip').textContent= ph==='running'?(v.me.role==='x'?'Prowadzisz':v.me.role==='z'?'Zombie':'Ocalały'): ph==='ended'?'Koniec':'Lobby';
   const t=$('tally');
   if(ph==='running'||ph==='ended'){
     $('cS').textContent=s+' '+plural(s,'żywy','żywych','żywych');
@@ -1081,7 +1084,9 @@ function renderLobby(v){
     const st=document.createElement('span'); st.className='st'+(p.gps&&p.online?' ok':''); st.setAttribute('aria-hidden','true'); li.appendChild(st);
     const nm=document.createElement('span'); nm.textContent=p.name; li.appendChild(nm);
     const tags=[]; if(p.id===v.me.id) tags.push('ty'); if(p.id===v.host) tags.push('host'); if(p.bot) tags.push('bot');
-    if(!p.gps) tags.push('bez GPS'); else if(!p.soundOk) tags.push('bez testu dźwięku');
+    const watcher=p.id===v.host&&v.settings.host_plays===0;
+    if(watcher) tags.push('prowadzi, nie gra');
+    else if(!p.gps) tags.push('bez GPS'); else if(!p.soundOk) tags.push('bez testu dźwięku');
     if(p.bat!=null&&p.bat<40) tags.push('bateria '+p.bat+'%');
     if(tags.length){ const t=document.createElement('span'); t.className='t'; t.textContent=tags.join(', '); li.appendChild(t); }
     if(v.isHost&&p.id!==v.me.id&&!p.bot){
@@ -1100,6 +1105,9 @@ function renderLobby(v){
     : !window.isSecureContext?'GPS wymaga adresu https. Do testu na komputerze użyj symulacji.'
     : 'Szukam GPS…';
   $('hostBox').hidden=!v.isHost; $('waitLine').hidden=v.isHost;
+  const plays=v.settings.host_plays!==0;
+  $('playBtn').textContent= plays?'Ty: grasz (dotknij, żeby tylko prowadzić)':'Ty: tylko prowadzisz (dotknij, żeby grać)';
+  $('playBtn').setAttribute('aria-pressed',String(plays));
   $('fakeBtn').hidden=!v.isHost; if(!v.isHost&&S.fake){ S.fake=false; }
   if(v.isHost){
     const nb=v.boxes.length;
@@ -1120,6 +1128,7 @@ function setNear(cap,name,pos,d){
   else{ $('nearD').textContent=''; $('nearA').style.visibility='hidden'; }
 }
 function renderGame(v){
+  if(v.me.role==='x') return renderWatch(v);
   const z=v.me.role==='z', t=now(), st=v.settings;
   $('caughtBtn').hidden=z; $('radarBtn').hidden=z; $('screamBtn').hidden=!z; $('stopBtn').hidden=!v.isHost;
   $('scanSub').textContent= z?'Ich pozycje odświeżają się przy każdym skanie.':'Ty widzisz zombie tylko na radarze.';
@@ -1175,6 +1184,19 @@ function renderGame(v){
   app.style.setProperty('--danger',v.me.role==='s'?String(v.me.danger):'0');
 }
 
+/* prowadzący (host, który nie gra): widzi wszystkich, nie ma akcji gracza */
+function renderWatch(v){
+  ['caughtBtn','radarBtn','screamBtn','boxBtn','taskBtn','outWarn'].forEach(id=>$(id).hidden=true);
+  $('stopBtn').hidden=!v.isHost;
+  $('scanSub').textContent='Widzisz wszystkich na żywo. Ty nie grasz.';
+  const s=v.players.filter(p=>p.role==='s').length, z=v.players.filter(p=>p.role==='z').length;
+  setNear('Na mapie',s+' '+plural(s,'człowiek','ludzi','ludzi')+', '+z+' zombie',null);
+  const bl=$('balloonBar'), bal=v.balloon;
+  if(bal){ bl.hidden=false; bl.textContent='Ostatni człowiek biegnie do balonu. Odlot za '+fmt(bal.until-now())+'.'; }
+  else bl.hidden=true;
+  app.style.setProperty('--danger','0');
+}
+
 /* local clock: timers, countdown, head start, heartbeat */
 setInterval(()=>{
   const v=S.v; if(!v) return;
@@ -1195,21 +1217,21 @@ setInterval(()=>{
     else if(!v.nextShrinkAt) zi.textContent= v.settings.shrink_stages>0?'Strefa ma już ostateczny rozmiar.':'';
     else if(v.nextShrinkAt>t) zi.textContent='Strefa kurczy się za '+fmt(v.nextShrinkAt-t)+'. Nowa granica jest zaznaczona przerywaną linią.';
     else zi.textContent='Strefa się kurczy. Idź w stronę mety.';
-    const z=v.me.role==='z', hunt=t>=v.huntAt, per=v.settings.scan_survivors*1000;
+    const z=v.me.role==='z', obs=v.me.role==='x', hunt=t>=v.huntAt, per=v.settings.scan_survivors*1000;
     $('wake').hidden=!(z&&!hunt);
     if(z&&!hunt) $('wakeT').textContent=fmt(v.huntAt-t);
     $('caughtBtn').disabled=!hunt;
     if(v.balloon){
       $('scanLbl').textContent='Balon odlatuje za';
-      $('scanSub').textContent= z?'Ostatniego człowieka już nie widzisz.':'Zombie już cię nie widzą.';
+      $('scanSub').textContent= obs?'Zombie widzą balon, ale nie człowieka.':z?'Ostatniego człowieka już nie widzisz.':'Zombie już cię nie widzą.';
       const left=Math.max(0,v.balloon.until-t), all=Math.max(1,v.balloon.until-v.balloon.at);
       $('scanT').textContent=fmt(left); $('scanBar').style.width=Math.min(100,(1-left/all)*100).toFixed(1)+'%';
     }else if(!hunt){
-      $('scanLbl').textContent= z?'Ruszasz za':'Zombie rusza za';
+      $('scanLbl').textContent= z?'Ruszasz za':obs?'Zombie ruszają za':'Zombie rusza za';
       const left=v.huntAt-t, all=Math.max(1,v.huntAt-v.startAt);
       $('scanT').textContent=fmt(left); $('scanBar').style.width=Math.min(100,(1-left/all)*100).toFixed(1)+'%';
     }else{
-      $('scanLbl').textContent= z?'Skan ocalałych za':'Zombie zobaczą cię za';
+      $('scanLbl').textContent= (z||obs)?'Skan ocalałych za':'Zombie zobaczą cię za';
       const left=Math.max(0,v.scan.next-t);
       $('scanT').textContent=fmt(left); $('scanBar').style.width=Math.min(100,(1-left/per)*100).toFixed(1)+'%';
     }
@@ -1336,6 +1358,10 @@ $('taskBtn').addEventListener('click',()=>openQuiz('task_start'));
 /* ================= ROLE REVEAL, CAUGHT, END ================= */
 function reveal(v){
   const z=v.me.role==='z', head=fmt(v.huntAt-v.startAt), any=v.huntAt>v.startAt;
+  if(v.me.role==='x'){
+    $('roleCard').innerHTML='Prowadzisz<br>grę'; $('revealSub').textContent='Widzisz wszystkich na mapie. Zombie ruszają za '+head+'.';
+    $('reveal').hidden=false; sfx('horn'); setTimeout(()=>{ $('reveal').hidden=true; },3600); return;
+  }
   $('roleCard').innerHTML= z?'Sygnał<br>do ciebie<br>nie dociera':'Sygnał<br>jeszcze<br>dociera';
   $('revealSub').textContent= z?(any?'Przemiana trwa. Ruszasz za '+head+'.':'Przemiana się dokonała. Złap wszystkich.')
     :(any?'Ktoś już się przemienił. Masz '+head+', żeby zniknąć. Napraw nadajnik, przetrwaj albo uciekaj.':'Ktoś już się przemienił. Uciekaj.');
@@ -1381,6 +1407,7 @@ function showEnd(v){
   $('endText').textContent=T[1]+(v.settings.tasks_goal?' Nadajnik: '+v.tasksDone+'/'+v.settings.tasks_goal+'.':'');
   const ul=$('rank'); ul.innerHTML='';
   v.players.slice().sort((a,b)=>b.survivedMs-a.survivedMs||b.catches-a.catches).forEach(p=>{
+    if(p.role==='x') return;
     const li=document.createElement('li'); if(p.role==='z') li.className='z';
     const a=document.createElement('span'); a.textContent=p.name+(p.id===v.me.id?' (ty)':'');
     const b=document.createElement('span');
@@ -1450,6 +1477,8 @@ async function host(action,extra){
   catch(e){ toast(e.message); return false; }
 }
 $('startBtn').addEventListener('click',()=>{ sfx('tap'); host('start'); });
+$('playBtn').addEventListener('click',()=>{ sfx('tap'); const plays=S.v.settings.host_plays!==0;
+  host('settings',{settings:{host_plays:plays?0:1}}).then(ok=>{ if(ok) toast(plays?'Prowadzisz grę i nie grasz. Pierwszym zombie będzie pierwsza osoba, która dołączyła.':'Grasz razem z innymi'); }); });
 $('stopBtn').addEventListener('click',()=>{ if(confirm('Zakończyć grę teraz?')) host('stop'); });
 function bots(d){ const n=S.v.players.filter(p=>p.bot).length+d; if(n<0) return; sfx('tap'); host('bots',{n:n}); }
 $('botMinus').addEventListener('click',()=>bots(-1));
@@ -1564,7 +1593,7 @@ function fillSettings(s){ FIELDS.forEach(f=>{ $(f[0]).value=+(s[f[1]]/f[2]).toFi
 $('setBtn').addEventListener('click',()=>{
   sfx('tap'); const v=S.v; fillSettings(v.settings);
   const sel=$('firstSel'); sel.innerHTML='';
-  [['host','Host'],['random','Losowo']].forEach(o=>{ const q=document.createElement('option'); q.value=o[0]; q.textContent=o[1]; sel.appendChild(q); });
+  [['host',v.settings.host_plays===0?'Pierwsza osoba, która dołączyła':'Host'],['random','Losowo']].forEach(o=>{ const q=document.createElement('option'); q.value=o[0]; q.textContent=o[1]; sel.appendChild(q); });
   v.players.forEach(p=>{ if(p.id===v.host) return; const q=document.createElement('option'); q.value=p.id; q.textContent=p.name; sel.appendChild(q); });
   sel.value=v.settings.first; if(sel.value!==v.settings.first) sel.value='host';
   openSheet('setSheet',$('setBtn'));
