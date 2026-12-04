@@ -154,7 +154,12 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 @keyframes toast{0%{opacity:0;transform:scale(1.7) rotate(-3deg)}7%{opacity:1;transform:scale(1) rotate(-1deg)}88%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
 .card{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding:16px 16px 8px;border-radius:4px;max-height:64%;overflow-y:auto;
   background:var(--card);border:1.5px solid var(--hair);box-shadow:inset 0 0 0 4px rgba(var(--fog),.5),inset 0 0 0 5px var(--hair);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#simCard{max-height:52%}
+#simCard,#replayCard{max-height:52%}
+#replayCard{z-index:47}
+.replaying .leaflet-marker-pane{display:none}
+.rpname{background:rgba(0,0,0,.65)!important;border:0!important;color:#fff!important;font-size:11px!important;padding:1px 5px!important;box-shadow:none!important}
+.rpname::before{display:none!important}
+@media (min-width:900px){ #replayCard{left:16px;right:auto;bottom:16px;top:auto;width:420px;max-height:calc(100% - 120px);margin:0} }
 @media (min-width:900px){ #simCard{left:16px;right:auto;bottom:16px;top:auto;width:420px;max-height:calc(100% - 120px);margin:0} }
 .card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;text-transform:uppercase;line-height:1}
 .codepill{border:1.5px dashed var(--ink);border-radius:2px;background:transparent;min-height:44px;padding:0 14px;font-family:var(--stencil);font-size:22px;letter-spacing:.16em}
@@ -277,6 +282,8 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 .mk.sos::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid #FF2A1A;animation:pulse 1.2s ease-out infinite}
 #sosBack{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:44;padding:12px 18px;border:0;border-radius:4px;background:#B3140B;color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
 
+#aktaBody h3{margin:16px 0 6px;font-family:var(--stencil);font-weight:400;font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:var(--red-text)}
+#aktaBody ul{margin:0 0 8px;padding-left:20px;font-size:15.5px;line-height:1.55}
 #rulesBody h3{margin:18px 0 6px;font-family:var(--stencil);font-weight:400;font-size:18px;letter-spacing:.06em;text-transform:uppercase;color:var(--red-text)}
 #rulesBody p{margin:0 0 8px;font-size:15.5px;line-height:1.5}
 #rulesBody ul{margin:0 0 8px;padding-left:20px;font-size:15.5px;line-height:1.5}
@@ -385,6 +392,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <button type="button" class="btn" id="soundBtn">Test dźwięku</button>
       <button type="button" class="btn" id="fakeBtn" aria-pressed="false">Symuluj pozycję</button>
     </div>
+    <button type="button" class="btn" id="aktaBtn">Akta Iwo (przeczytaj przed startem)</button>
     <div class="stack" id="hostBox" hidden>
       <div class="cap" id="zoneLine"></div>
       <div class="row">
@@ -412,6 +420,24 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
     </div>
     <div class="cap" id="waitLine" hidden>Czekamy, aż host wystartuje grę.</div>
     <div class="between"><span class="cap">Ortofotomapa © GUGiK (geoportal.gov.pl) · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span><button type="button" class="textbtn" id="leaveBtn">Wyjdź z gry</button></div>
+  </section>
+
+  <!-- REPLAY of a finished game -->
+  <section class="card" id="replayCard" hidden>
+    <div class="between"><h2>Powtórka</h2><b id="rpClock" style="font-size:26px">0:00</b></div>
+    <div class="cap" id="rpStat" aria-live="polite"></div>
+    <div class="bar" aria-hidden="true"><div id="rpBar"></div></div>
+    <div class="cap" id="rpLog" style="min-height:3.2em"></div>
+    <div class="row">
+      <button type="button" class="btn" id="rpPause">Pauza</button>
+      <button type="button" class="btn" id="rpSpeed">Szybkość ×60</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="rpAgain">Od początku</button>
+      <button type="button" class="btn" id="rpClose">Zamknij</button>
+    </div>
+    <button type="button" class="textbtn" id="rpSave" style="align-self:flex-start">Pobierz nagranie (plik)</button>
+    <div class="cap">Żeby zrobić filmik: włącz nagrywanie ekranu (na PC np. OBS) i puść powtórkę od początku.</div>
   </section>
 
   <!-- SIMULATION (host only, nothing goes to the server) -->
@@ -586,6 +612,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <p class="sub" id="endText" style="margin:0"></p>
       <ul id="rank"></ul>
       <div class="grow"></div>
+      <button type="button" class="btn" id="replayBtn">Powtórka gry (nagranie)</button>
       <button type="button" class="cta" id="againBtn" hidden>Wróć do lobby</button>
       <p class="cap" id="endWait" style="margin:0">Host może zacząć kolejną rundę.</p>
     </div>
@@ -626,6 +653,12 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
     <div class="between"><h2 id="rulesT">Zasady</h2><button type="button" class="textbtn" data-close>Zamknij</button></div>
     <div id="rulesBody"></div>
     <button type="button" class="cta alive" data-close>Rozumiem</button>
+  </section>
+  <section class="sheet" id="aktaSheet" role="dialog" aria-modal="true" aria-labelledby="aktaT" hidden>
+    <div class="between"><h2 id="aktaT">Akta Iwo</h2><button type="button" class="textbtn" data-close>Zamknij</button></div>
+    <p class="cap" style="margin:0">Ściąga dla tych, którzy znają Iwo krócej. Pytania w skrzynkach i zadaniach są właśnie z tego. Po starcie gry akta się zamykają.</p>
+    <div id="aktaBody"></div>
+    <button type="button" class="cta alive" data-close>Zapamiętane</button>
   </section>
   <section class="sheet" id="invSheet" role="dialog" aria-modal="true" aria-labelledby="invT" hidden>
     <div class="between"><h2 id="invT">Zaproś</h2><button type="button" class="textbtn" data-close>Zamknij</button></div>
@@ -948,7 +981,7 @@ function apply(v){
     }
     if(v.phase==='ended') showEnd(v); else $('end').hidden=true;
     if(v.phase!=='running'){ clearRadar(); $('quiz').hidden=true; $('wake').hidden=true; }
-    if(v.phase==='lobby'){ hideCaught(); $('reveal').hidden=true; app.style.setProperty('--danger','0'); nativeCall('onGameEnd'); fitZone(); }
+    if(v.phase==='lobby'){ if(window.__closeReplay&&!$('replayCard').hidden) window.__closeReplay(); hideCaught(); $('reveal').hidden=true; app.style.setProperty('--danger','0'); nativeCall('onGameEnd'); fitZone(); }
   }
   /* turned into a zombie */
   if(v.phase==='running'&&prev==='running'&&prevRole==='s'&&v.me.role==='z'){
@@ -1528,6 +1561,16 @@ $('loadFile').addEventListener('change',async()=>{
   let d=null; try{ d=JSON.parse(await f.text()); }catch(e){ toast('To nie jest plik z zapisem.'); return; }
   if(await host('layout_load',{layout:d})) toast('Wczytano zapis z pliku');
 });
+/* akta: ściąga o Iwo z pliku akta.txt na komputerze hosta (nie leży w publicznym repo) */
+$('aktaBtn').addEventListener('click',async()=>{
+  sfx('tap'); const box=$('aktaBody'); box.textContent='Wczytuję…'; openSheet('aktaSheet',$('aktaBtn'));
+  try{ const r=await api('akta'); box.innerHTML='';
+    let ul=null;
+    r.lines.forEach(l=>{ if(l.startsWith('## ')){ const h=document.createElement('h3'); h.textContent=l.slice(3); box.appendChild(h); ul=null; }
+      else{ if(!ul){ ul=document.createElement('ul'); box.appendChild(ul); } const li=document.createElement('li'); li.textContent=l.replace(/^[-•]\s*/,''); ul.appendChild(li); } });
+    if(!r.lines.length) box.textContent='Host nie przygotował jeszcze akt.';
+  }catch(e){ box.textContent=e.message; }
+});
 $('playBtn').addEventListener('click',()=>{ sfx('tap'); const plays=S.v.settings.host_plays!==0;
   host('settings',{settings:{host_plays:plays?0:1}}).then(ok=>{ if(ok) toast(plays?'Prowadzisz grę i nie grasz. Pierwszym zombie będzie pierwsza osoba, która dołączyła.':'Grasz razem z innymi'); }); });
 $('stopBtn').addEventListener('click',()=>{ if(confirm('Zakończyć grę teraz?')) host('stop'); });
@@ -1632,7 +1675,7 @@ $('fitBtn').addEventListener('click',()=>{ sfx('tap'); fitZone(); });
 /* sheets */
 let sheetBack=null;
 function openSheet(id,from){ sheetBack=from; $('scrim').hidden=false; $(id).hidden=false; const b=$(id).querySelector('[data-close]'); if(b) b.focus(); }
-function closeSheets(){ $('scrim').hidden=true; $('setSheet').hidden=true; $('invSheet').hidden=true; $('rulesSheet').hidden=true; if(sheetBack){ sheetBack.focus(); sheetBack=null; } }
+function closeSheets(){ $('scrim').hidden=true; $('setSheet').hidden=true; $('invSheet').hidden=true; $('rulesSheet').hidden=true; $('aktaSheet').hidden=true; if(sheetBack){ sheetBack.focus(); sheetBack=null; } }
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheets));
 $('scrim').addEventListener('click',closeSheets);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheets(); });
@@ -1823,6 +1866,71 @@ const SIM={on:false};
     paused=!paused; $('simPause').textContent=paused?'Dalej':'Pauza'; });
   $('simSpeed').addEventListener('click',()=>{ speed=speeds[(speeds.indexOf(speed)+1)%speeds.length]; $('simSpeed').textContent='Szybkość ×'+speed; });
   SIM.stop=stop;
+})();
+
+/* ================= POWTÓRKA (nagranie skończonej gry) ================= */
+(function(){
+  let R=null, layer=null, raf=0, t=0, speed=60, paused=false, last=0, speeds=[20,60,150,400], mk={}, zoneL=null, taskL=[], seen=0, log=[];
+  const fr=k=>R.track[k];
+  function pos(id,tt){ // pozycja gracza w chwili tt (płynnie między klatkami)
+    const tr=R.track; let lo=0,hi=tr.length-1; if(!tr.length) return null;
+    while(lo<hi){ const m=(lo+hi+1)>>1; if(tr[m][0]<=tt) lo=m; else hi=m-1; }
+    const a=tr[lo], b=tr[Math.min(lo+1,tr.length-1)];
+    const pa=a[1].find(x=>x[0]===id), pb=b[1].find(x=>x[0]===id);
+    if(!pa) return pb?{ll:[pb[1],pb[2]],r:pb[3]}:null; if(!pb||b===a) return {ll:[pa[1],pa[2]],r:pa[3]};
+    const k=Math.min(1,Math.max(0,(tt-a[0])/Math.max(1,b[0]-a[0])));
+    return {ll:[pa[1]+(pb[1]-pa[1])*k,pa[2]+(pb[2]-pa[2])*k],r:k<1?pa[3]:pb[3]};
+  }
+  function zoneAt(tt){ const z=R.zones; let best=z[0]; for(const x of z){ if(x[0]<=tt) best=x; else break; } return best[1]||[]; }
+  function say(m){ log.unshift(fmt(t)+'  '+m); log.length=Math.min(log.length,3); }
+  function story(){ while(seen<R.story.length&&R.story[seen].t<=t){ const e=R.story[seen++];
+      if(e.type==='infect'){ say(e.signal?(e.name+' zgubił sygnał'):(e.name+' złapany'+(e.byName?' przez '+e.byName:''))); if(e.pos) L.circle(e.pos,{radius:25,color:'#E0453A',weight:2,fill:false,interactive:false}).addTo(layer); }
+      else if(e.type==='task'){ if(taskL[e.idx]) taskL[e.idx].setStyle({fillOpacity:.15,opacity:.3}); if(e.done%5===0||e.done===e.goal) say('nadajnik '+e.done+(e.goal?'/'+e.goal:'')); }
+      else if(e.type==='box_taken') say(e.name+' otworzył skrzynkę');
+      else if(e.type==='balloon'){ say('został '+e.name+', leci balon'); if(e.pos) L.circleMarker(e.pos,{radius:10,color:'#fff',weight:2,fillColor:'#4FA3FF',fillOpacity:1,interactive:false}).addTo(layer); }
+      else if(e.type==='hunt') say('zombie ruszają');
+      else if(e.type==='sos') say('prawdziwy alarm ('+(e.name||'')+')');
+      else if(e.type==='end') say('koniec gry');
+    } }
+  function draw(){
+    zoneL.setLatLngs(zoneAt(t));
+    let s=0,z=0;
+    Object.keys(R.names).forEach(id=>{ const p=pos(id,t); const m=mk[id]; if(!p){ if(m) m.setStyle({opacity:0,fillOpacity:0}); return; }
+      if(p.r==='s') s++; else z++;
+      if(!m){ mk[id]=L.circleMarker(p.ll,{radius:7,color:'#111',weight:1.5,fillColor:p.r==='z'?'#E0453A':'#8BE07A',fillOpacity:1,interactive:false})
+        .bindTooltip(R.names[id],{permanent:true,direction:'right',offset:[8,0],className:'rpname'}).addTo(layer); }
+      else{ m.setLatLng(p.ll); m.setStyle({opacity:1,fillOpacity:1,fillColor:p.r==='z'?'#E0453A':'#8BE07A'}); }
+    });
+    $('rpClock').textContent=fmt(t);
+    $('rpStat').textContent='Ludzie '+s+' · zombie '+z+(t<R.huntAt?' · zombie ruszają za '+fmt(R.huntAt-t):'');
+    $('rpBar').style.width=Math.min(100,t/R.length*100).toFixed(1)+'%';
+    $('rpLog').innerHTML=log.map(x=>x.replace(/</g,'&lt;')).join('<br>')+(t>=R.length?('<br><b>'+(R.winner==='s'?'Wygrali ludzie':'Wygrały zombie')+'</b>'):'');
+  }
+  function loop(ts){ raf=requestAnimationFrame(loop); const dt=last?Math.min(0.1,(ts-last)/1000):0; last=ts;
+    if(paused||t>=R.length) return; t=Math.min(R.length,t+dt*1000*speed); story(); draw(); }
+  function restart(){ if(layer) map.removeLayer(layer); layer=L.layerGroup().addTo(map); mk={}; seen=0; log=[]; t=0;
+    zoneL=L.polygon(zoneAt(0),{color:'#E0453A',weight:3,fill:false,interactive:false}).addTo(layer);
+    taskL=R.tasks.map(p=>L.circleMarker(p,{radius:4,color:'#E8C547',weight:1,fillColor:'#E8C547',fillOpacity:.9,interactive:false}).addTo(layer));
+    R.boxes.forEach(p=>L.circleMarker(p,{radius:6,color:'#E8C547',weight:2,fill:false,interactive:false}).addTo(layer));
+    L.circleMarker(R.home,{radius:7,color:'#fff',weight:2,fillColor:'#C8160C',fillOpacity:1,interactive:false}).addTo(layer);
+    paused=false; $('rpPause').textContent='Pauza'; draw(); }
+  async function open(){
+    sfx('tap');
+    try{ R=await api('replay'); }catch(e){ toast(e.message); return; }
+    $('end').hidden=true; $('replayCard').hidden=false; app.classList.add('replaying');
+    const b=L.latLngBounds(R.zones[0][1].length?R.zones[0][1]:[R.home]), wide=innerWidth>=900;
+    map.fitBounds(b,wide?{paddingTopLeft:[460,90],paddingBottomRight:[30,30]}:{paddingTopLeft:[20,110],paddingBottomRight:[20,$('replayCard').offsetHeight+30]});
+    restart(); last=0; cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+  }
+  function close(){ app.classList.remove('replaying'); cancelAnimationFrame(raf); if(layer){ map.removeLayer(layer); layer=null; } $('replayCard').hidden=true; if(S.v&&S.v.phase==='ended') $('end').hidden=false; }
+  $('replayBtn').addEventListener('click',open);
+  $('rpClose').addEventListener('click',()=>{ sfx('tap'); close(); });
+  $('rpAgain').addEventListener('click',()=>{ sfx('tap'); restart(); });
+  $('rpPause').addEventListener('click',()=>{ paused=!paused; $('rpPause').textContent=paused?'Dalej':'Pauza'; });
+  $('rpSpeed').addEventListener('click',()=>{ speed=speeds[(speeds.indexOf(speed)+1)%speeds.length]; $('rpSpeed').textContent='Szybkość ×'+speed; });
+  $('rpSave').addEventListener('click',()=>{ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(R)],{type:'application/json'}));
+    a.download='minken-nagranie.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }catch(e){} });
+  window.__closeReplay=close;
 })();
 
 /* ================= BOOT ================= */
