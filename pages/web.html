@@ -691,12 +691,6 @@ html.light .card:hover { box-shadow:0 12px 40px rgba(0,0,0,0.08); }
 </section>
 
 <div class="grid-header">
-  <span class="grid-label">Sections</span>
-</div>
-
-<nav class="sections" id="sections-grid" aria-label="Sections"></nav>
-
-<div class="grid-header">
   <span class="grid-label">All projects</span>
   <span class="count-badge" id="count-badge">0</span>
 </div>
@@ -974,9 +968,6 @@ function buildSectionCard(section, index) {
 }
 
 function init() {
-  SECTIONS.forEach((section, i) => {
-    sectionsGrid.appendChild(buildSectionCard(section, i));
-  });
   PROJECTS.forEach((project, i) => {
     const card = buildCard(project, i);
     grid.appendChild(card);
