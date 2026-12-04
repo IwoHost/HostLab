@@ -266,6 +266,9 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
 .sosov .o{background:transparent;color:#fff;border:2px solid #fff}
 .sosov :focus-visible{outline-color:#fff}
 #sosAsk{background:#120C08;color:#F4EAD2}
+#batOv{background:#1E1606;color:#F4EAD2}
+#batOv .w{background:#E8A400;color:#120C08;text-decoration:none;display:flex;align-items:center;justify-content:center}
+#batOv .o{color:#F4EAD2;border-color:#F4EAD2}
 #sosAsk .w{background:#C8160C;color:#fff}
 #sosAsk .o{color:#F4EAD2;border-color:#F4EAD2}
 .mk.sos{width:22px;height:22px;margin:2px;background:#FF2A1A;border:3px solid #fff}
@@ -331,7 +334,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <div>
         <h1 class="disp">Minken</h1>
         <div class="sten place">Zombie we wsi · Minkowice Oławskie</div>
-        <p class="lead">Wszyscy w Minkowicach są już zarażeni. Przy zmysłach trzyma nas tylko sygnał z wieży kościoła. A sygnał zaczyna się psuć.</p>
+        <p class="lead">Wszyscy w Minkowicach są już zarażeni. Przy zmysłach trzyma nas tylko sygnał z serwera hosta, nadawany z wieży kościoła. A wtedy Windows sam zainstalował aktualizację.</p>
       </div>
       <div class="stack">
         <label class="cap" for="nick">Twoja ksywka</label>
@@ -496,6 +499,20 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <div class="stack">
         <button type="button" class="w" id="sosYes">Tak, włącz alarm</button>
         <button type="button" class="o" id="sosNo">Anuluj, wszystko dobrze</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOW BATTERY -->
+  <section class="sosov" id="batOv" role="alertdialog" aria-modal="true" aria-labelledby="batT" hidden>
+    <div class="pad">
+      <h2 id="batT">Mało baterii</h2>
+      <p id="batTxt">Telefon ma 10% baterii. Wracaj do Mety. Ty jesteś ważniejszy niż gra.</p>
+      <p>Telefon padnie gdzieś po ciemku i nikt nie będzie wiedział, gdzie jesteś. Host już wie, że wracasz.</p>
+      <div class="grow"></div>
+      <div class="stack">
+        <a class="w" id="batNav" target="_blank" rel="noopener" hidden>Prowadź do Mety</a>
+        <button type="button" class="o" id="batOk">Wracam do Mety</button>
       </div>
     </div>
   </section>
@@ -845,11 +862,31 @@ $('srvChange').addEventListener('click',askServer);
 $('offline').addEventListener('click',askServer);
 $('resumeBtn').addEventListener('click',()=>{ $('resume').hidden=true; sfx('tap'); buzz(30); wake(); });
 
+/* ================= BATTERY ================= */
+// Android (Chrome) zna poziom baterii. iPhone nie daje go stronom, tam działa tylko slajd z prezentacji.
+S.bat=null; S.chg=false; S.batWarned=false;
+function checkBat(){
+  if(S.bat==null) return;
+  if(S.chg||S.bat>15){ S.batWarned=false; return; }
+  if(S.bat<=10&&!S.batWarned&&(S.phase==='running'||S.phase==='countdown')){
+    S.batWarned=true;
+    $('batTxt').textContent='Telefon ma '+S.bat+'% baterii. Wracaj do Mety. Ty jesteś ważniejszy niż gra.';
+    const h=S.v&&S.v.home;
+    if(h){ $('batNav').href='https://www.google.com/maps/dir/?api=1&travelmode=walking&destination='+h[0]+','+h[1]; $('batNav').hidden=false; }
+    $('batOv').hidden=false; sfx('bell'); buzz([400,150,400]); setTimeout(()=>$('batOk').focus(),50);
+  }
+}
+try{ if(navigator.getBattery) navigator.getBattery().then(b=>{
+  const upd=()=>{ S.bat=Math.round(b.level*100); S.chg=!!b.charging; checkBat(); };
+  b.addEventListener('levelchange',upd); b.addEventListener('chargingchange',upd); upd();
+}).catch(()=>{}); }catch(e){}
+$('batOk').addEventListener('click',()=>{ $('batOv').hidden=true; sfx('tap'); });
+
 /* ================= SYNC ================= */
 async function loop(){
   if(!S.code) return;
   try{
-    const v=await api('sync',{pos:S.pos?[S.pos[0],S.pos[1],S.acc]:null,since:S.since||0,soundOk:S.soundOk});
+    const v=await api('sync',{pos:S.pos?[S.pos[0],S.pos[1],S.acc]:null,since:S.since||0,soundOk:S.soundOk,bat:S.bat,chg:S.chg});
     if(!S.code) return;
     S.fail=0; $('offline').hidden=true; apply(v);
   }catch(e){
@@ -862,7 +899,7 @@ async function loop(){
 
 function apply(v){
   const first=S.since===null, prev=S.phase, prevRole=S.role;
-  S.off=v.now-Date.now(); S.v=v; S.phase=v.phase; S.role=v.me.role;
+  S.off=v.now-Date.now(); S.v=v; S.phase=v.phase; S.role=v.me.role; checkBat();
   app.dataset.phase=v.phase;
   if(v.phase!=='ended') app.dataset.role=v.me.role||'s';
 
@@ -918,6 +955,7 @@ function onEvent(e){
     else{ sfx('bite'); toast(e.name+' przepadł'); }
   }
   else if(e.type==='sos'){ clip('alarm',1); later(1400,()=>clip('alarm',1)); buzz([800,200,800,200,800]); }
+  else if(e.type==='battery'){ if(e.name!==me.name){ sfx('bell'); toast(e.name+' ma '+e.bat+'% baterii i wraca do Mety'); } }
   else if(e.type==='restored'){ sfx('bell'); toast('Serwer wrócił. Czas przerwy się nie liczy'); }
   else if(e.type==='resume'){ sfx('bell'); toast('Gra wznowiona ('+e.byName+')'); }
   else if(e.type==='task'){ if(e.name!==me.name){ sfx('mate'); toast('Nadajnik '+e.done+'/'+e.goal+' ('+e.name+')'); } }
@@ -1029,6 +1067,7 @@ function renderLobby(v){
     const nm=document.createElement('span'); nm.textContent=p.name; li.appendChild(nm);
     const tags=[]; if(p.id===v.me.id) tags.push('ty'); if(p.id===v.host) tags.push('host'); if(p.bot) tags.push('bot');
     if(!p.gps) tags.push('bez GPS'); else if(!p.soundOk) tags.push('bez testu dźwięku');
+    if(p.bat!=null&&p.bat<40) tags.push('bateria '+p.bat+'%');
     if(tags.length){ const t=document.createElement('span'); t.className='t'; t.textContent=tags.join(', '); li.appendChild(t); }
     if(v.isHost&&p.id!==v.me.id&&!p.bot){
       const x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='×'; x.setAttribute('aria-label','Wyrzuć: '+p.name);
@@ -1515,7 +1554,7 @@ $('setBtn').addEventListener('click',()=>{
   sel.value=v.settings.first; if(sel.value!==v.settings.first) sel.value='host';
   openSheet('setSheet',$('setBtn'));
 });
-$('preReal').addEventListener('click',()=>fillSettings({duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,final_radius:150,lost_infect:300,tasks_goal:40,tasks_total:50,balloon_time:1800}));
+$('preReal').addEventListener('click',()=>fillSettings({duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,final_radius:150,lost_infect:600,tasks_goal:40,tasks_total:50,balloon_time:1800}));
 $('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
 $('setSave').addEventListener('click',async()=>{
   const st={first:$('firstSel').value};
@@ -1533,12 +1572,12 @@ function invite(from){
 }
 /* rules, written with the current game's numbers */
 const RULE_DEFAULTS={duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,
-  quiz_n:3,box_cd:600,shrink_stages:4,final_radius:150,lost_infect:300,tasks_goal:40,balloon_time:1800};
+  quiz_n:3,box_cd:600,shrink_stages:4,final_radius:150,lost_infect:600,tasks_goal:40,balloon_time:1800};
 function mins(sec){ const m=Math.round(sec/60); return sec<60?sec+' s':m+' min'; }
 function rulesHTML(st){
   const h=st.duration>=3600?(Math.floor(st.duration/3600)+(st.duration%3600?','+Math.round(st.duration%3600/360):'')+' h'):mins(st.duration);
   return ''+
-  '<h3>Historia</h3><p>Wszyscy w Minkowicach są już zarażeni. Przy zmysłach trzyma nas tylko sygnał z wieży kościoła, a ten zaczyna się psuć. Jeden z was już się przemienił.</p>'+
+  '<h3>Historia</h3><p>Wszyscy w Minkowicach są już zarażeni. Przy zmysłach trzyma nas tylko sygnał z serwera hosta, nadawany z wieży kościoła. Windows sam zainstalował aktualizację i serwer zaczął się sypać. Jeden z was już się przemienił.</p>'+
   '<h3>Start</h3><ul><li>Wszyscy zaczynają w jednym miejscu.</li><li>Ludzie mają '+mins(st.head_start)+' na ucieczkę. Zombie w tym czasie stoi, a jego ekran jest zablokowany.</li></ul>'+
   '<h3>Ludzie</h3><ul><li>Widzisz mapę i innych ludzi, ale nigdy zombie.</li>'+
     '<li>Radar pokazuje zombie w promieniu '+st.radar_range+' m. Jedno użycie to jedna klisza. Na start masz '+st.radar_start+(st.radar_max?', najwięcej '+st.radar_max:', a nosić możesz ile chcesz')+'.</li>'+
