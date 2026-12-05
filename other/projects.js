@@ -166,6 +166,13 @@ const PROJECTS = [
     desc:  'Gra w zombie na całą wieś, na telefonach z GPS.',
   },
 
+  {
+    file:  'top-10.html',
+    title: 'top 10',
+    tags:  ['fun'],
+    desc:  'Pass-the-phone party game for 3 to 50, in Polish. Everyone gets a secret number on a scale, the captain reads out a prompt — best excuse for skipping school, worst thing in the fridge after a party — and you answer so your answer matches your number. Then the captain guesses who held what. Forty-two prompts, your own if you want, torn-paper and sticky-tape look.',
+  },
+
   /* ────────────────────────────────────────────
      ADD NEW PROJECTS BELOW THIS LINE:
      {
