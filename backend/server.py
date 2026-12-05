@@ -52,6 +52,7 @@ DEFAULTS = {
     "duration": 7200,        # cala gra razem z ucieczka na start (2 h); przetrwac do konca = wygrana ludzi
     "head_start": 600,       # tyle ocalali maja na ucieczke, zanim zombie ruszy
     "scan_survivors": 60,    # co ile zombie widza, gdzie sa ocalali (na poczatku gry)
+    "out_infect": 60,        # tyle sekund poza strefa i sygnal nie siega: zostajesz zombie (0 = tylko widac cie na zywo)
     "scan_slow": 3,          # na koniec (najmniejsza strefa) skan jest tyle razy rzadszy; 1 = zawsze tak samo
     "scream_cd": 300,        # co ile jeden zombie moze zawyc
     "heartbeat_m": 100,      # z jakiej odleglosci ocalaly slyszy bicie serca (0 = wylaczone)
@@ -79,6 +80,7 @@ LIMITS = {
     "head_start": (0, 3600),
     "scan_survivors": (5, 1800),
     "scan_slow": (1, 10),
+    "out_infect": (0, 1800),
     "scream_cd": (5, 3600),
     "heartbeat_m": (0, 300),
     "radar_start": (0, 20),
@@ -794,6 +796,11 @@ def tick(g, t):
             p["out_since"] = t
         elif not outside:
             p["out_since"] = None
+    # poza strefa sygnal z wiezy nie siega: po out_infect sekundach przemiana (liczone od ruszenia zombie)
+    if hunting and s.get("out_infect"):
+        for p in by_role(g, "s"):
+            if p["out_since"] and t - max(p["out_since"], g["hunt_at"]) > s["out_infect"] * 1000:
+                infect(g, p, None, t, signal=True)
 
     # skan ocalalych dla zombie (pierwszy w chwili, gdy zombie rusza)
     sc = g["scan"]
@@ -974,6 +981,8 @@ def load_state():
             g["last_tick"] = t
             if g["phase"] == "running":
                 add_event(g, "restored", down=down)
+            for k, val in DEFAULTS.items():      # gry sprzed aktualizacji dostaja nowe ustawienia z domyslnymi wartosciami
+                g["settings"].setdefault(k, val)
             GAMES[code] = g
         if GAMES and not os.path.exists(LAYOUT_FILE):   # rozstawienie z gry sprzed aktualizacji
             save_layout(max(GAMES.values(), key=lambda x: x["last_tick"]))
@@ -1041,6 +1050,7 @@ def view(g, me, t, since):
 
     danger = 0.0
     out_left = None
+    out_infect_left = None
     if phase == "running" and me["role"] == "s":
         if s["heartbeat_m"] and me["pos"] and hunting:
             near = [dist_m(me["pos"], z["pos"]) for z in by_role(g, "z") if z["pos"] and is_online(z, t)]
@@ -1048,6 +1058,8 @@ def view(g, me, t, since):
                 danger = round(1 - min(near) / s["heartbeat_m"], 2)
         if me["out_since"]:
             out_left = max(0, OUT_GRACE_MS - (t - me["out_since"]))
+            if s.get("out_infect") and g["hunt_at"] is not None:
+                out_infect_left = max(0, s["out_infect"] * 1000 - (t - max(me["out_since"], g["hunt_at"])))
 
     zone = cur_zone(g, t) if phase in ("running", "ended") else g["zone"]
     boxes = []
@@ -1084,7 +1096,7 @@ def view(g, me, t, since):
             "id": me["id"], "name": me["name"], "role": None if hide_roles else me["role"], "akta": bool(me.get("akta")),
             "pos": me["pos"], "catches": me["catches"], "infectedAt": me["infected_at"],
             "screamReadyAt": me["scream_at"] + s["scream_cd"] * 1000,
-            "charges": me["charges"], "danger": danger, "outLeft": out_left,
+            "charges": me["charges"], "danger": danger, "outLeft": out_left, "outInfectLeft": out_infect_left,
         },
         "players": players,
         "eventId": g["event_id"],
