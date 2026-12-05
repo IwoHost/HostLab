@@ -633,6 +633,7 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <label for="sDur">Czas gry<small>minut, razem z ucieczką</small></label><input class="inp" id="sDur" type="number" inputmode="numeric" min="1" max="360">
       <label for="sHead">Czas na ucieczkę<small>minut, zanim zombie ruszy</small></label><input class="inp" id="sHead" type="number" inputmode="decimal" min="0" max="60" step="0.5">
       <label for="sScanS">Zombie widzą ocalałych co<small>sekund</small></label><input class="inp" id="sScanS" type="number" inputmode="numeric" min="5" max="1800">
+      <label for="sScanSlow">Skan na koniec rzadszy<small>ile razy rzadziej przy najmniejszej strefie, 1 = zawsze tak samo</small></label><input class="inp" id="sScanSlow" type="number" inputmode="numeric" min="1" max="10">
       <label for="sScream">Ryk ładuje się<small>sekund</small></label><input class="inp" id="sScream" type="number" inputmode="numeric" min="5" max="3600">
       <label for="sHeart">Bicie serca od<small>metrów do zombie, 0 wyłącza</small></label><input class="inp" id="sHeart" type="number" inputmode="numeric" min="0" max="300">
       <label for="sRStart">Klisze na start<small>jedna klisza to jedno użycie radaru</small></label><input class="inp" id="sRStart" type="number" inputmode="numeric" min="0" max="20">
@@ -1290,7 +1291,7 @@ setInterval(()=>{
     else if(!v.nextShrinkAt) zi.textContent= v.settings.shrink_stages>0?'Strefa ma już ostateczny rozmiar.':'';
     else if(v.nextShrinkAt>t) zi.textContent='Strefa kurczy się za '+fmt(v.nextShrinkAt-t)+'. Nowa granica jest zaznaczona przerywaną linią.';
     else zi.textContent='Strefa się kurczy. Idź w stronę mety.';
-    const z=v.me.role==='z', obs=v.me.role==='x', hunt=t>=v.huntAt, per=v.settings.scan_survivors*1000;
+    const z=v.me.role==='z', obs=v.me.role==='x', hunt=t>=v.huntAt, per=(v.scan&&v.scan.every)||v.settings.scan_survivors*1000;
     $('wake').hidden=!(z&&!hunt);
     if(z&&!hunt) $('wakeT').textContent=fmt(v.huntAt-t);
     $('caughtBtn').disabled=!hunt;
@@ -1690,7 +1691,7 @@ function closeSheets(){ $('scrim').hidden=true; $('setSheet').hidden=true; $('in
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheets));
 $('scrim').addEventListener('click',closeSheets);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheets(); });
-const FIELDS=[['sDur','duration',60],['sHead','head_start',60],['sScanS','scan_survivors',1],['sScream','scream_cd',1],['sHeart','heartbeat_m',1],
+const FIELDS=[['sDur','duration',60],['sHead','head_start',60],['sScanS','scan_survivors',1],['sScanSlow','scan_slow',1],['sScream','scream_cd',1],['sHeart','heartbeat_m',1],
   ['sRStart','radar_start',1],['sRMax','radar_max',1],['sRRange','radar_range',1],['sQuizN','quiz_n',1],
   ['sStages','shrink_stages',1],['sSmooth','shrink_smooth',1],['sZoneMax','zone_max',1],['sFinal','final_radius',1],['sLost','lost_infect',1],
   ['sGoal','tasks_goal',1],['sTaskN','tasks_total',1],['sBalloon','balloon_time',60]];
@@ -1703,8 +1704,8 @@ $('setBtn').addEventListener('click',()=>{
   sel.value=v.settings.first; if(sel.value!==v.settings.first) sel.value='host';
   openSheet('setSheet',$('setBtn'));
 });
-$('preReal').addEventListener('click',()=>fillSettings({duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:600,tasks_goal:40,tasks_total:50,balloon_time:1800}));
-$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
+$('preReal').addEventListener('click',()=>fillSettings({duration:7200,head_start:600,scan_survivors:60,scan_slow:3,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:600,tasks_goal:40,tasks_total:50,balloon_time:1800}));
+$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scan_slow:3,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
 $('setSave').addEventListener('click',async()=>{
   const st={first:$('firstSel').value};
   FIELDS.forEach(f=>{ st[f[1]]=Math.round((parseFloat($(f[0]).value)||0)*f[2]); });
@@ -1720,7 +1721,7 @@ function invite(from){
   openSheet('invSheet',from);
 }
 /* rules, written with the current game's numbers */
-const RULE_DEFAULTS={duration:9000,head_start:600,scan_survivors:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,
+const RULE_DEFAULTS={duration:7200,head_start:600,scan_survivors:60,scan_slow:3,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,
   quiz_n:3,box_cd:600,shrink_stages:4,shrink_smooth:1,final_radius:150,final_hold:900,lost_infect:600,tasks_goal:40,balloon_time:1800};
 function mins(sec){ const m=Math.round(sec/60); return sec<60?sec+' s':m+' min'; }
 function rulesHTML(st){
@@ -1733,7 +1734,7 @@ function rulesHTML(st){
     '<li>Skrzynki dają klisze: '+st.quiz_n+' pytania o Iwo, każda dobra odpowiedź to klisza. Każdą skrzynkę można otworzyć tylko raz: kto pierwszy, ten lepszy.</li>'+
     (st.heartbeat_m?'<li>Bicie serca i czerwone krawędzie ekranu znaczą, że zombie jest bliżej niż '+st.heartbeat_m+' m.</li>':'')+
     '<li>Kiedy zombie cię dotknie, naciśnij „Złapali mnie”. Grasz dalej jako zombie.</li></ul>'+
-  '<h3>Zombie</h3><ul><li>Co '+mins(st.scan_survivors)+' widzisz, gdzie są ludzie.</li><li>Przycisk Ryk (co '+mins(st.scream_cd)+') sprawia, że telefony ludzi wyją.</li><li>Łapiesz dotykiem. Złapany sam to potwierdza.</li></ul>'+
+  '<h3>Zombie</h3><ul><li>Co '+mins(st.scan_survivors)+' widzisz, gdzie są ludzie'+((st.scan_slow||1)>1&&st.shrink_stages?'. Im mniejsza strefa, tym rzadziej: na koniec co '+mins(st.scan_survivors*st.scan_slow):'')+'.</li><li>Przycisk Ryk (co '+mins(st.scream_cd)+') sprawia, że telefony ludzi wyją.</li><li>Łapiesz dotykiem. Złapany sam to potwierdza.</li></ul>'+
   '<h3>Strefa</h3><ul><li>Gra toczy się w całych Minkowicach z polami. Poza strefą zombie po 30 s widzą cię na żywo.</li>'+
     (!st.shrink_stages?'':st.shrink_smooth!==0?'<li>Od ruszenia zombie strefa powoli i płynnie zwija się w stronę mety, do ok. '+st.final_radius+' m na ostatnie '+mins(st.final_hold||900)+'. Przerywana linia pokazuje, gdzie będzie za 10 minut.</li>'
       :'<li>Strefa kurczy się '+st.shrink_stages+' razy w stronę mety, do ok. '+st.final_radius+' m. Minutę wcześniej jest alarm, a nowa granica to przerywana linia.</li>')+
@@ -1800,7 +1801,7 @@ const SIM={on:false};
     const t=++A.t, f=frac(t), zone=zoneAt(f), hunt=t>=st.head_start, surv=A.agents.filter(a=>!a.z), zs=A.agents.filter(a=>a.z);
     const stageNow=A.plan.filter(x=>t>=x).length; if(stageNow!==A.stage){ if(A.stage!=null) log('strefa: etap '+stageNow+'/'+A.plan.length); A.stage=stageNow; }
     A.zone=zone;
-    if(hunt&&t>=A.scanAt){ surv.forEach(a=>{ a.scanP=a.p.slice(); }); A.scanAt+=st.scan_survivors; }
+    if(hunt&&t>=A.scanAt){ surv.forEach(a=>{ a.scanP=a.p.slice(); }); A.scanAt+=st.scan_survivors*(1+((st.scan_slow||1)-1)*f); }
     // ludzie
     surv.forEach(a=>{
       if(A.balloon){ step(a.p,a.p,A.balloon.p,1.6); if(dist(a.p,A.balloon.p)<25){ A.end=['s','balon: '+a.name+' odleciał']; } return; }
