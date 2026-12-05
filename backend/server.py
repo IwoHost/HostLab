@@ -69,6 +69,8 @@ DEFAULTS = {
     "lost_infect": 600,      # ocalaly bez zasiegu tyle sekund zamienia sie w zombie (0 = wylaczone)
     "tasks_goal": 40,        # tyle zadan na mapie trzeba zrobic, zeby naprawic nadajnik (= wygrana ludzi)
     "tasks_total": 50,       # tyle punktow z zadaniami rozklada sie po mapie (troche wiecej, bo strefa sie kurczy)
+    "task_cd": 60,           # zabezpieczenie: po kazdym zadaniu gracz czeka tyle sekund, zanim zrobi nastepne
+    "task_gap": 40,          # zabezpieczenie: nastepne zadanie musi byc co najmniej tyle metrow od poprzedniego
     "task_lock": 180,        # po zlej odpowiedzi ten punkt jest dla gracza zablokowany na tyle sekund
     "balloon_time": 1800,    # ostatni czlowiek ma tyle sekund, zeby dobiec do balonu
     "first": "host",         # "host", "random" albo id gracza, ktory zaczyna jako zombie
@@ -97,6 +99,8 @@ LIMITS = {
     "tasks_goal": (0, 200),
     "tasks_total": (0, 200),
     "task_lock": (0, 1800),
+    "task_cd": (0, 1800),
+    "task_gap": (0, 1000),
     "balloon_time": (60, 7200),
 }
 COUNTDOWN_MS = 10_000     # odliczanie po kliknieciu Start
@@ -618,7 +622,7 @@ def make_player(name, bot=False):
 
 def reset_player(p, role=None, charges=0):
     p.update(role=role, snap=None, snap_at=None, infected_at=None, catches=0, scream_at=0,
-             out_since=None, target=None, charges=charges, box_at={}, quiz=None, asked=set(), task_lock={})
+             out_since=None, target=None, charges=charges, box_at={}, quiz=None, asked=set(), task_lock={}, task_next=0, task_last=None)
 
 
 STORY_KINDS = {"start", "hunt", "infect", "task", "box_taken", "balloon", "sos", "resume", "end", "battery", "restored"}
@@ -1097,6 +1101,7 @@ def view(g, me, t, since):
             "pos": me["pos"], "catches": me["catches"], "infectedAt": me["infected_at"],
             "screamReadyAt": me["scream_at"] + s["scream_cd"] * 1000,
             "charges": me["charges"], "danger": danger, "outLeft": out_left, "outInfectLeft": out_infect_left,
+            "taskNext": me.get("task_next", 0),
         },
         "players": players,
         "eventId": g["event_id"],
@@ -1613,6 +1618,12 @@ def api_act():
                 return fail("To zadanie jest już poza strefą.")
             if t < me["task_lock"].get(i, 0):
                 return fail("Ten punkt jest dla ciebie jeszcze zablokowany.")
+            wait = me.get("task_next", 0) - t
+            if wait > 0:
+                return fail("Nadajnik się ładuje. Następne zadanie możesz zrobić za %d s." % (wait // 1000 + 1))
+            last = me.get("task_last")
+            if last and st.get("task_gap") and dist_m(last, g["tasks"][i]["pos"]) < st["task_gap"]:
+                return fail("Ten punkt jest za blisko poprzedniego zadania. Idź do innego, dalej niż %d m." % st["task_gap"])
             bank = load_questions()
             if not bank:
                 return fail("Brak pytań. Host musi uzupełnić plik pytania.txt.")
@@ -1647,6 +1658,9 @@ def api_act():
                 i = qz["task"]
                 me["quiz"] = None
                 task = g["tasks"][i]
+                me["task_next"] = t + st.get("task_cd", 0) * 1000   # przerwa po kazdej odpowiedzi
+                if good:
+                    me["task_last"] = task["pos"]
                 already = bool(good and task["done_by"])
                 if good and not task["done_by"]:
                     task["done_by"], task["done_name"] = me["id"], me["name"]
