@@ -647,6 +647,8 @@ h1{margin:0;font-size:clamp(56px,20vw,96px);color:var(--red-text);transform:rota
       <label for="sGoal">Zadań do naprawy nadajnika<small>tyle zrobionych zadań = wygrana ludzi, 0 wyłącza</small></label><input class="inp" id="sGoal" type="number" inputmode="numeric" min="0" max="200">
       <label for="sTaskN">Punktów z zadaniami na mapie<small>więcej niż potrzeba, bo strefa się kurczy; działa przy losowaniu</small></label><input class="inp" id="sTaskN" type="number" inputmode="numeric" min="0" max="200">
       <label for="sBalloon">Czas na balon<small>minut dla ostatniego człowieka</small></label><input class="inp" id="sBalloon" type="number" inputmode="decimal" min="1" max="120" step="0.5">
+      <label for="sTaskCd">Przerwa między zadaniami<small>sekund, ile każdy czeka po zadaniu, 0 wyłącza</small></label><input class="inp" id="sTaskCd" type="number" inputmode="numeric" min="0" max="1800">
+      <label for="sTaskGap">Odstęp między zadaniami<small>metrów, następne zadanie musi być dalej od poprzedniego, 0 wyłącza</small></label><input class="inp" id="sTaskGap" type="number" inputmode="numeric" min="0" max="1000">
       <label for="sOutInf">Poza strefą zostajesz zombie po<small>sekundach (sygnał nie sięga), 0 = tylko zombie widzą cię na żywo</small></label><input class="inp" id="sOutInf" type="number" inputmode="numeric" min="0" max="1800">
       <label for="sLost">Bez zasięgu zostajesz zombie po<small>sekundach, 0 wyłącza</small></label><input class="inp" id="sLost" type="number" inputmode="numeric" min="0" max="1800">
       <label for="firstSel" style="grid-column:1 / -1">Pierwszy zombie</label>
@@ -1236,6 +1238,7 @@ function renderGame(v){
   if(task&&v.settings.tasks_goal){
     tb.hidden=false;
     if(task.lockedUntil>t){ tb.disabled=true; tb.textContent='Zadanie zablokowane jeszcze '+fmt(task.lockedUntil-t); }
+    else if((v.me.taskNext||0)>t){ tb.disabled=true; tb.textContent='Nadajnik się ładuje, następne zadanie za '+fmt(v.me.taskNext-t); }
     else{ tb.disabled=false; tb.textContent='Zadanie: napraw nadajnik (1 pytanie)'; }
   }else tb.hidden=true;
   /* balloon */
@@ -1693,7 +1696,7 @@ function closeSheets(){ $('scrim').hidden=true; $('setSheet').hidden=true; $('in
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeSheets));
 $('scrim').addEventListener('click',closeSheets);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheets(); });
-const FIELDS=[['sDur','duration',60],['sHead','head_start',60],['sScanS','scan_survivors',1],['sScanSlow','scan_slow',1],['sOutInf','out_infect',1],['sScream','scream_cd',1],['sHeart','heartbeat_m',1],
+const FIELDS=[['sDur','duration',60],['sHead','head_start',60],['sScanS','scan_survivors',1],['sScanSlow','scan_slow',1],['sOutInf','out_infect',1],['sTaskCd','task_cd',1],['sTaskGap','task_gap',1],['sScream','scream_cd',1],['sHeart','heartbeat_m',1],
   ['sRStart','radar_start',1],['sRMax','radar_max',1],['sRRange','radar_range',1],['sQuizN','quiz_n',1],
   ['sStages','shrink_stages',1],['sSmooth','shrink_smooth',1],['sZoneMax','zone_max',1],['sFinal','final_radius',1],['sLost','lost_infect',1],
   ['sGoal','tasks_goal',1],['sTaskN','tasks_total',1],['sBalloon','balloon_time',60]];
@@ -1706,8 +1709,8 @@ $('setBtn').addEventListener('click',()=>{
   sel.value=v.settings.first; if(sel.value!==v.settings.first) sel.value='host';
   openSheet('setSheet',$('setBtn'));
 });
-$('preReal').addEventListener('click',()=>fillSettings({duration:7200,head_start:600,scan_survivors:60,scan_slow:3,out_infect:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:600,tasks_goal:40,tasks_total:50,balloon_time:1800}));
-$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scan_slow:3,out_infect:30,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
+$('preReal').addEventListener('click',()=>fillSettings({duration:7200,head_start:600,scan_survivors:60,scan_slow:3,out_infect:60,task_cd:60,task_gap:40,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:600,shrink_stages:4,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:600,tasks_goal:40,tasks_total:50,balloon_time:1800}));
+$('preTest').addEventListener('click',()=>fillSettings({duration:480,head_start:30,scan_survivors:10,scan_slow:3,out_infect:30,task_cd:10,task_gap:0,scream_cd:30,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,quiz_n:3,box_cd:30,shrink_stages:2,shrink_smooth:1,zone_max:2000,final_radius:150,lost_infect:60,tasks_goal:5,tasks_total:12,balloon_time:180}));
 $('setSave').addEventListener('click',async()=>{
   const st={first:$('firstSel').value};
   FIELDS.forEach(f=>{ st[f[1]]=Math.round((parseFloat($(f[0]).value)||0)*f[2]); });
@@ -1723,7 +1726,7 @@ function invite(from){
   openSheet('invSheet',from);
 }
 /* rules, written with the current game's numbers */
-const RULE_DEFAULTS={duration:7200,head_start:600,scan_survivors:60,scan_slow:3,out_infect:60,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,
+const RULE_DEFAULTS={duration:7200,head_start:600,scan_survivors:60,scan_slow:3,out_infect:60,task_cd:60,task_gap:40,scream_cd:300,heartbeat_m:100,radar_start:4,radar_max:0,radar_range:300,
   quiz_n:3,box_cd:600,shrink_stages:4,shrink_smooth:1,final_radius:150,final_hold:900,lost_infect:600,tasks_goal:40,balloon_time:1800};
 function mins(sec){ const m=Math.round(sec/60); return sec<60?sec+' s':m+' min'; }
 function rulesHTML(st){
