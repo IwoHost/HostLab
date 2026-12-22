@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>HostLab</title>
+  <!-- The HostLab hexagon: a bar from tip to tip between two windows, so it reads as a sideways H
+       and, only a little, as a cube. The two halves are two faces, the right one a shade darker. -->
+  <defs>
+    <path id="hl" fill-rule="evenodd" clip-rule="evenodd" d="M30 3 H35 L59 16 V47 L36 61 H29 L6 47 V16 Z M13 21 L29 13 V51 L13 43 Z M52 21 L36 13 V51 L52 43 Z"/>
+    <clipPath id="c"><use href="#hl"/></clipPath>
+    <clipPath id="L"><rect x="0" y="0" width="32.5" height="64"/></clipPath>
+  </defs>
+  <!-- The whole shape is painted dark first and the light half laid over it. Two halves each cut
+       at the middle used to leave a hairline of background showing between them at most sizes. -->
+  <use href="#hl" fill="#1A9440"/>
+  <use href="#hl" fill="#22B14C" clip-path="url(#L)"/>
+  <!-- The bright edge, 1 unit wide, kept inside the shape so the outline is exactly the shape. -->
+  <use href="#hl" fill="none" stroke="#31FF6D" stroke-width="2" clip-path="url(#c)"/>
+</svg>
