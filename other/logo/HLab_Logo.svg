@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>HostLab</title>
+  <!-- The HostLab hexagon, redrawn as a vector from HLab_Logo.png (64 x 64) on the same grid,
+       so it lines up with the old picture exactly and stays sharp at any size. The shape is the
+       hexagon with its two windows cut out, which leaves the bar down the middle; the bright edge
+       is a 2-unit stroke clipped to the shape, so it sits 1 unit inside, as in the original. -->
+  <defs>
+    <path id="hl" fill-rule="evenodd" clip-rule="evenodd"
+      d="M32.5 3 L59 17 V47 L32.5 61 L6 47 V17 Z
+         M13 21 L29 13 V51 L13 43 Z
+         M52 21 L36 13 V51 L52 43 Z"/>
+    <clipPath id="hl-in"><use href="#hl"/></clipPath>
+  </defs>
+  <use href="#hl" fill="#22B14C"/>
+  <use href="#hl" fill="none" stroke="#31FF6D" stroke-width="2" stroke-linejoin="miter" clip-path="url(#hl-in)"/>
+</svg>
